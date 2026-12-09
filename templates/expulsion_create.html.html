@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Индивидуальное отчисление{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>➕ Индивидуальное отчисление</h1>
+    <a href="{{ url_for('expulsion_orders') }}" class="btn btn-outline">← К реестру</a>
+</div>
+
+<div class="card">
+    <h2>Выбор ученика</h2>
+    <form method="POST">
+        <div class="form-group">
+            <label>Класс / возрастная группа *</label>
+            <select name="class_id" id="class-select" class="form-control" style="max-width: 400px;" required>
+                <option value="">— Выберите класс —</option>
+                {% for cls in classes %}
+                    <option value="{{ cls.id }}">{{ cls.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Ученик *</label>
+            <select name="student_id" id="student-select" class="form-control" style="max-width: 400px;" required disabled>
+                <option value="">— Сначала выберите класс —</option>
+            </select>
+        </div>
+
+        <div class="grid" style="grid-template-columns: 1fr 1fr; max-width: 600px;">
+            <div class="form-group">
+                <label>Дата приказа *</label>
+                <input type="date" name="order_date" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>Дата отчисления *</label>
+                <input type="date" name="expulsion_date" class="form-control" required>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">📄 Создать приказ</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Динамическая загрузка учеников по классу через AJAX
+    const classSelect = document.getElementById('class-select');
+    const studentSelect = document.getElementById('student-select');
+
+    classSelect.addEventListener('change', function() {
+        const classId = this.value;
+        studentSelect.innerHTML = '<option value="">Загрузка...</option>';
+        studentSelect.disabled = true;
+
+        if (!classId) {
+            studentSelect.innerHTML = '<option value="">— Сначала выберите класс —</option>';
+            return;
+        }
+
+        fetch(`/api/students-by-class/${classId}`)
+            .then(response => response.json())
+            .then(data => {
+                studentSelect.innerHTML = '<option value="">— Выберите ученика —</option>';
+                data.forEach(student => {
+                    const option = document.createElement('option');
+                    option.value = student.id;
+                    option.textContent = student.full_name;
+                    studentSelect.appendChild(option);
+                });
+                studentSelect.disabled = false;
+            })
+            .catch(err => {
+                studentSelect.innerHTML = '<option value="">Ошибка загрузки</option>';
+                console.error(err);
+            });
+    });
+</script>
+{% endblock %}

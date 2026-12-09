@@ -1,0 +1,15 @@
+meta:
+  environment: python3
+  toolchain:
+    name: pip
+
+run:
+  scriptName: gunicorn
+  arguments: ["app:app", "--bind", "0.0.0.0:80"]
+
+volumes:
+  data:
+    mount: /app/instance
+
+build:
+  requirementsFile: requirements.txt

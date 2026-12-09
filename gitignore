@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+instance/
+school.db
+.DS_Store
+*.log
+.env
+*.swp
+*.swo

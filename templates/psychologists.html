@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Психологи{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>🧠 Психологи</h1>
+</div>
+
+<div class="card">
+    <h2>➕ Добавить психолога</h2>
+    <form method="POST" class="flex gap-8" style="align-items: flex-end;">
+        <div class="form-group" style="flex: 1; margin-bottom: 0;">
+            <label>ФИО психолога</label>
+            <input type="text" name="full_name" class="form-control" placeholder="Петрова Анна Сергеевна" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Добавить</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>📋 Список психологов ({{ psychologists|length }})</h2>
+    {% if psychologists %}
+    <table>
+        <thead>
+            <tr>
+                <th>№</th>
+                <th>ФИО</th>
+                <th style="width: 120px;">Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for psychologist in psychologists %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td><strong>{{ psychologist.full_name }}</strong></td>
+                <td>
+                    <form method="POST" action="{{ url_for('psychologists_delete', psychologist_id=psychologist.id) }}"
+                          style="display: inline;"
+                          onsubmit="return confirm('Удалить психолога {{ psychologist.full_name }}?')">
+                        <button type="submit" class="btn btn-danger btn-sm">🗑 Удалить</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <div class="icon">🧠</div>
+        <p>Психологи ещё не добавлены</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

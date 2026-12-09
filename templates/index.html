@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Главная{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Добро пожаловать в систему приказов</h1>
+</div>
+
+<div class="card">
+    <h2>🏫 Информация о школе</h2>
+    <p><strong>Название:</strong> {{ school.name }}</p>
+    <p><strong>Руководитель подразделения:</strong> {{ school.director }}</p>
+    <p><strong>Подразделение:</strong> «2-ая линия», Санкт-Петербург</p>
+    <p><strong>Номер школы в приказах:</strong> 32</p>
+    <p><strong>Учебный год:</strong> 2026-2027</p>
+    <div class="mt-16">
+        <a href="{{ url_for('setup') }}" class="btn btn-outline btn-sm">Изменить данные школы</a>
+    </div>
+</div>
+
+<div class="grid">
+    <div class="stat-card">
+        <div class="stat-value">{{ students_count }}</div>
+        <div class="stat-label">Учеников в базе</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ classes_count }}</div>
+        <div class="stat-label">Классов / возрастных групп</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ orders_count }}</div>
+        <div class="stat-label">Приказов о зачислении</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ expulsion_count }}</div>
+        <div class="stat-label">Приказов об отчислении</div>
+    </div>
+</div>
+
+<div class="card mt-24">
+    <h2>🚀 Быстрый старт</h2>
+    <div class="grid">
+        <div>
+            <h3 style="font-size: 16px; margin-bottom: 8px;">📥 Добавить учеников</h3>
+            <p style="color: #666; font-size: 14px; margin-bottom: 12px;">Вручную или импортом из Excel</p>
+            <a href="{{ url_for('students') }}" class="btn btn-primary btn-sm">Перейти к ученикам</a>
+        </div>
+        <div>
+            <h3 style="font-size: 16px; margin-bottom: 8px;">📄 Создать приказ</h3>
+            <p style="color: #666; font-size: 14px; margin-bottom: 12px;">О зачислении или отчислении</p>
+            <a href="{{ url_for('orders') }}" class="btn btn-primary btn-sm">Зачисление</a>
+            <a href="{{ url_for('expulsion_orders') }}" class="btn btn-secondary btn-sm">Отчисление</a>
+        </div>
+        <div>
+            <h3 style="font-size: 16px; margin-bottom: 8px;">👥 Справочники</h3>
+            <p style="color: #666; font-size: 14px; margin-bottom: 12px;">Учителя и психологи</p>
+            <a href="{{ url_for('teachers') }}" class="btn btn-outline btn-sm">Учителя</a>
+            <a href="{{ url_for('psychologists') }}" class="btn btn-outline btn-sm">Психологи</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

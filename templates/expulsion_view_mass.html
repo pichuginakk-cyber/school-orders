@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Массовый приказ {{ order.order_number }}{% endblock %}
+
+{% block content %}
+<div class="page-header no-print">
+    <h1>📄 Массовый приказ {{ order.order_number }}</h1>
+    <div class="flex gap-8">
+        <a href="{{ url_for('expulsion_download_word', order_id=order.id) }}" class="btn btn-primary">📥 Скачать Word</a>
+        <button onclick="window.print()" class="btn btn-secondary">🖨 Печать / PDF</button>
+        <a href="{{ url_for('expulsion_orders') }}" class="btn btn-outline">← К реестру</a>
+    </div>
+</div>
+
+<div class="card">
+    <div style="text-align: center; font-family: 'Times New Roman', serif;">
+        <h2 style="border: none; font-size: 18pt; font-weight: bold;">
+            Приказ № {{ order.order_number }}
+        </h2>
+        <p style="margin: 8px 0;">от {{ order.order_date.strftime('%d.%m.%Y') }}</p>
+        <h3 style="font-size: 14pt; font-weight: bold; margin: 16px 0;">
+            об отчислении обучающихся
+        </h3>
+    </div>
+
+    <div style="font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.6; margin-top: 24px;">
+        <p>
+            На основании окончания срока действия заключенных договоров с родителями
+            и (или) законными представителями несовершеннолетних (далее - Обучающихся)
+        </p>
+
+        <p style="margin-top: 16px;"><strong>ПРИКАЗЫВАЮ:</strong></p>
+
+        <p style="margin-top: 12px;">
+            Отчислить с {{ order.expulsion_date.strftime('%d.%m.%Y') }} с обучения
+            в {{ order.academic_year.name if order.academic_year else '2026-2027' }} учебном году
+            из подразделения «2-ая линия» ЧУ ОО ЦО «АСПЕКТ» обучающихся
+            {{ order.class_obj.name if order.class_obj else 'возрастной группы' }}
+            возрастной группы согласно списку:
+        </p>
+
+        <table style="margin: 16px 0; width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="background: #f5f5f5;">
+                    <th style="border: 1px solid #333; padding: 8px; width: 50px;">№</th>
+                    <th style="border: 1px solid #333; padding: 8px;">ФИО</th>
+                    <th style="border: 1px solid #333; padding: 8px;">Номер договора</th>
+                    <th style="border: 1px solid #333; padding: 8px;">Дата договора</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in students_data %}
+                <tr>
+                    <td style="border: 1px solid #333; padding: 8px; text-align: center;">{{ loop.index }}</td>
+                    <td style="border: 1px solid #333; padding: 8px;">{{ item.student.full_name }}</td>
+                    <td style="border: 1px solid #333; padding: 8px;">
+                        {{ item.contract.contract_number if item.contract else '—' }}
+                    </td>
+                    <td style="border: 1px solid #333; padding: 8px;">
+                        {{ item.contract.sign_date.strftime('%d.%m.%Y') if item.contract and item.contract.sign_date else '—' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div style="margin-top: 48px; display: flex; justify-content: flex-end;">
+            <p>Руководитель подразделения _________________ {{ director }}</p>
+        </div>
+    </div>
+</div>
+
+<div class="card no-print">
+    <h2>📋 Информация о приказе</h2>
+    <table>
+        <tr><th style="width: 200px;">Номер приказа:</th><td>{{ order.order_number }}</td></tr>
+        <tr><th>Дата приказа:</th><td>{{ order.order_date.strftime('%d.%m.%Y') }}</td></tr>
+        <tr><th>Дата отчисления:</th><td>{{ order.expulsion_date.strftime('%d.%m.%Y') }}</td></tr>
+        <tr><th>Тип:</th><td><span class="badge badge-mass">Массовый</span></td></tr>
+        <tr><th>Класс:</th><td>{{ order.class_obj.name if order.class_obj else '—' }}</td></tr>
+        <tr><th>Количество учеников:</th><td>{{ students_data|length }}</td></tr>
+    </table>
+</div>
+{% endblock %}

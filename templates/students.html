@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}Ученики{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>👦 Ученики</h1>
+    <a href="{{ url_for('students_import') }}" class="btn btn-outline">📥 Импорт из Excel</a>
+</div>
+
+<!-- Форма добавления ученика -->
+<div class="card">
+    <h2>➕ Добавить ученика</h2>
+    <form method="POST" action="{{ url_for('students_add') }}">
+        <div class="grid" style="grid-template-columns: 2fr 1fr 1fr 2fr;">
+            <div class="form-group">
+                <label>ФИО ученика *</label>
+                <input type="text" name="full_name" class="form-control" placeholder="Иванов Иван Иванович" required>
+            </div>
+            <div class="form-group">
+                <label>Класс / возрастная группа *</label>
+                <input type="text" name="class_name" class="form-control" placeholder="1А" list="classes-list" required>
+                <datalist id="classes-list">
+                    {% for cls in classes %}
+                        <option value="{{ cls.name }}">
+                    {% endfor %}
+                </datalist>
+            </div>
+            <div class="form-group">
+                <label>Дата рождения</label>
+                <input type="date" name="birth_date" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>Контакты родителей</label>
+                <input type="text" name="parent_contacts" class="form-control" placeholder="Телефон, email">
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Добавить ученика</button>
+    </form>
+</div>
+
+<!-- Фильтр по классу -->
+<div class="card">
+    <div class="flex-between mb-16">
+        <h2 style="margin-bottom: 0; border: none; padding: 0;">📋 Список учеников ({{ students|length }})</h2>
+        <form method="GET" class="flex gap-8">
+            <select name="class_id" class="form-control" style="width: auto;" onchange="this.form.submit()">
+                <option value="">Все классы</option>
+                {% for cls in classes %}
+                    <option value="{{ cls.id }}" {{ 'selected' if current_class_id == cls.id else '' }}>
+                        {{ cls.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    {% if students %}
+    <form method="POST" action="{{ url_for('students_delete') }}" id="delete-form">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 40px;"><input type="checkbox" id="select-all"></th>
+                    <th>ФИО</th>
+                    <th>Класс</th>
+                    <th>Дата рождения</th>
+                    <th>Контакты родителей</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in students %}
+                <tr>
+                    <td><input type="checkbox" name="student_ids" value="{{ student.id }}"></td>
+                    <td><strong>{{ student.full_name }}</strong></td>
+                    <td>{{ student.class_obj.name if student.class_obj else '—' }}</td>
+                    <td>{{ student.birth_date.strftime('%d.%m.%Y') if student.birth_date else '—' }}</td>
+                    <td>{{ student.parent_contacts or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="mt-16">
+            <button type="submit" class="btn btn-danger btn-sm"
+                    onclick="return confirm('Удалить выбранных учеников?')">
+                🗑 Удалить выбранных
+            </button>
+        </div>
+    </form>
+    {% else %}
+    <div class="empty-state">
+        <div class="icon">👦</div>
+        <p>Ученики ещё не добавлены</p>
+        <p style="font-size: 13px;">Добавьте первого ученика через форму выше или импортируйте из Excel</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Выбор всех чекбоксов
+    document.getElementById('select-all')?.addEventListener('change', function() {
+        document.querySelectorAll('input[name="student_ids"]').forEach(cb => {
+            cb.checked = this.checked;
+        });
+    });
+</script>
+{% endblock %}

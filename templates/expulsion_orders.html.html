@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}Приказы об отчислении{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>📄 Приказы об отчислении (О)</h1>
+    <div class="flex gap-8">
+        <a href="{{ url_for('expulsion_create') }}" class="btn btn-primary">➕ Индивидуальное отчисление</a>
+        <form method="POST" action="{{ url_for('mass_expulsion') }}" style="display: inline;"
+              onsubmit="return confirm('Создать массовые приказы об отчислении для всех классов с активными учениками?')">
+            <button type="submit" class="btn btn-secondary">📋 Массовое отчисление (конец года)</button>
+        </form>
+    </div>
+</div>
+
+<!-- Индивидуальные приказы -->
+<div class="card">
+    <h2>👤 Индивидуальные приказы</h2>
+    {% if individual_orders %}
+    <table>
+        <thead>
+            <tr>
+                <th>Номер приказа</th>
+                <th>Дата приказа</th>
+                <th>Дата отчисления</th>
+                <th>Ученик</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in individual_orders %}
+            <tr>
+                <td><strong>{{ order.order_number }}</strong></td>
+                <td>{{ order.order_date.strftime('%d.%m.%Y') }}</td>
+                <td>{{ order.expulsion_date.strftime('%d.%m.%Y') }}</td>
+                <td>
+                    {% if order.contract and order.contract.student %}
+                        {{ order.contract.student.full_name }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{{ url_for('expulsion_view', order_id=order.id) }}" class="btn btn-outline btn-sm">👁 Просмотр</a>
+                    <a href="{{ url_for('expulsion_download_word', order_id=order.id) }}" class="btn btn-primary btn-sm">📥 Word</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <div class="icon">👤</div>
+        <p>Индивидуальные приказы об отчислении отсутствуют</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Массовые приказы -->
+<div class="card">
+    <h2>👥 Массовые приказы (конец года)</h2>
+    {% if mass_orders %}
+    <table>
+        <thead>
+            <tr>
+                <th>Номер приказа</th>
+                <th>Дата приказа</th>
+                <th>Дата отчисления</th>
+                <th>Класс</th>
+                <th>Кол-во учеников</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in mass_orders %}
+            <tr>
+                <td><strong>{{ order.order_number }}</strong> <span class="badge badge-mass">массовый</span></td>
+                <td>{{ order.order_date.strftime('%d.%m.%Y') }}</td>
+                <td>{{ order.expulsion_date.strftime('%d.%m.%Y') }}</td>
+                <td>{{ order.class_obj.name if order.class_obj else '—' }}</td>
+                <td>{{ order.student_ids.split(',')|length if order.student_ids else 0 }}</td>
+                <td>
+                    <a href="{{ url_for('expulsion_view_mass', order_id=order.id) }}" class="btn btn-outline btn-sm">👁 Просмотр</a>
+                    <a href="{{ url_for('expulsion_download_word', order_id=order.id) }}" class="btn btn-primary btn-sm">📥 Word</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <div class="icon">👥</div>
+        <p>Массовые приказы об отчислении отсутствуют</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

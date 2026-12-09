@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Редактирование {{ order.order_number }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>✏️ Редактирование приказа {{ order.order_number }}</h1>
+    <a href="{{ url_for('expulsion_view', order_id=order.id) }}" class="btn btn-outline">← К просмотру</a>
+</div>
+
+<div class="card">
+    <h2>Изменение дат</h2>
+    <div style="background: #fff3cd; padding: 12px; border-radius: 8px; margin-bottom: 20px; color: #856404; font-size: 14px;">
+        ⚠️ <strong>Внимание:</strong> изменение дат не влияет на статус договора.
+        Для отмены отчисления необходимо удалить приказ.
+    </div>
+
+    <form method="POST">
+        <div class="grid" style="grid-template-columns: 1fr 1fr; max-width: 600px;">
+            <div class="form-group">
+                <label>Дата приказа</label>
+                <input type="date" name="order_date" class="form-control"
+                       value="{{ order.order_date.strftime('%Y-%m-%d') }}" required>
+            </div>
+            <div class="form-group">
+                <label>Дата отчисления</label>
+                <input type="date" name="expulsion_date" class="form-control"
+                       value="{{ order.expulsion_date.strftime('%Y-%m-%d') }}" required>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">💾 Сохранить изменения</button>
+    </form>
+</div>
+{% endblock %}

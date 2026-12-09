@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Импорт из Excel{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>📥 Импорт учеников из Excel</h1>
+    <a href="{{ url_for('students') }}" class="btn btn-outline">← К списку учеников</a>
+</div>
+
+<div class="card">
+    <h2>Загрузка файла</h2>
+    <p style="color: #666; margin-bottom: 20px;">
+        Загрузите файл Excel (.xlsx) со списком учеников.
+    </p>
+
+    <div style="background: #f8f9fa; padding: 16px; border-radius: 8px; margin-bottom: 20px;">
+        <strong>Формат файла:</strong>
+        <ul style="margin-top: 8px; margin-left: 20px; color: #555;">
+            <li><strong>Колонка A:</strong> ФИО ученика</li>
+            <li><strong>Колонка B:</strong> Класс / возрастная группа</li>
+            <li><strong>Колонка C:</strong> Дата рождения</li>
+            <li>Первая строка — заголовки (игнорируется)</li>
+        </ul>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data">
+        <div class="form-group">
+            <label>Выберите файл Excel</label>
+            <input type="file" name="file" class="form-control" accept=".xlsx,.xls" required>
+        </div>
+        <button type="submit" class="btn btn-primary">📥 Импортировать</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>💡 Пример файла</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>A (ФИО)</th>
+                <th>B (Класс)</th>
+                <th>C (Дата рождения)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Иванов Иван Иванович</td>
+                <td>1А</td>
+                <td>15.03.2018</td>
+            </tr>
+            <tr>
+                <td>Петрова Мария Сергеевна</td>
+                <td>2Б</td>
+                <td>22.07.2017</td>
+            </tr>
+            <tr>
+                <td>Сидоров Алексей Петрович</td>
+                <td>1А</td>
+                <td>01.11.2018</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+{% endblock %}
