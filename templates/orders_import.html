@@ -19,16 +19,27 @@
         <ul style="margin-top: 8px; margin-left: 20px; color: #555;">
             <li><strong>Колонка A:</strong> ФИО ученика</li>
             <li><strong>Колонка B:</strong> Дата рождения (ДД.ММ.ГГГГ)</li>
-            <li><strong>Колонка C:</strong> Возрастная группа (например, "1-я возрастная группа")</li>
+            <li><strong>Колонка C:</strong> Возрастная группа (например, "1Б")</li>
             <li><strong>Колонка D:</strong> Дата приказа (ДД.ММ.ГГГГ)</li>
             <li>Первая строка — заголовки (игнорируется)</li>
         </ul>
         <p style="margin-top: 12px; color: #c0392b;">
             ⚠️ <strong>Важно:</strong> Ученики с одинаковой датой приказа будут объединены в один приказ.
+            Приказы с датой после установленной даты cutoff не будут созданы автоматически.
         </p>
     </div>
 
     <form method="POST" enctype="multipart/form-data">
+        <div class="form-group">
+            <label>Учебный год *</label>
+            <select name="academic_year_id" class="form-control" style="max-width: 400px;" required>
+                <option value="">— Выберите учебный год —</option>
+                {% for year in academic_years %}
+                    <option value="{{ year.id }}">{{ year.name }} (до {{ format_date_ru(year.auto_create_until) if year.auto_create_until else '—' }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
         <div class="form-group">
             <label>Выберите файл Excel</label>
             <input type="file" name="file" class="form-control" accept=".xlsx,.xls" required>
@@ -52,25 +63,26 @@
             <tr>
                 <td>Пранов Кристиан Вадимович</td>
                 <td>15.03.2020</td>
-                <td>1-я возрастная группа</td>
+                <td>1Б</td>
                 <td>15.02.2026</td>
             </tr>
             <tr>
                 <td>Иванова Мария Ивановна</td>
                 <td>22.07.2020</td>
-                <td>1-я возрастная группа</td>
+                <td>1Б</td>
                 <td>15.02.2026</td>
             </tr>
             <tr>
                 <td>Петров Алексей Сергеевич</td>
                 <td>01.11.2019</td>
-                <td>2-я возрастная группа</td>
+                <td>2Б</td>
                 <td>20.02.2026</td>
             </tr>
         </tbody>
     </table>
     <p style="margin-top: 12px; color: #666; font-size: 14px;">
         В этом примере будут созданы 2 приказа: один на 15.02.2026 (2 ученика) и один на 20.02.2026 (1 ученик).
+        Номера договоров будут сгенерированы автоматически (ПКВ/1Б/32, ИМИ/1Б/32, ПАС/2Б/32).
     </p>
 </div>
 {% endblock %}

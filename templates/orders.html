@@ -6,8 +6,29 @@
     <h1>📄 Приказы о зачислении (З)</h1>
     <div class="flex gap-8">
         <a href="{{ url_for('orders_import') }}" class="btn btn-primary">📥 Массовый импорт из Excel</a>
-        <span style="color: #666; font-size: 14px; align-self: center;">Учебный год: {{ academic_year.name }}</span>
     </div>
+</div>
+
+<!-- Выбор учебного года -->
+<div class="card">
+    <div class="flex-between">
+        <h2 style="margin-bottom: 0; border: none; padding: 0;">📅 Учебный год</h2>
+        <form method="GET" class="flex gap-8">
+            <select name="year_id" class="form-control" style="width: auto;" onchange="this.form.submit()">
+                {% for year in academic_years %}
+                    <option value="{{ year.id }}" {{ 'selected' if current_year_id == year.id else '' }}>
+                        {{ year.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+    {% if academic_year %}
+    <p style="margin-top: 12px; color: #666; font-size: 14px;">
+        Дата зачисления по умолчанию: <strong>{{ format_date_ru(academic_year.enrollment_date) if academic_year.enrollment_date else 'не указана' }}</strong> |
+        Авто-создание приказов до: <strong>{{ format_date_ru(academic_year.auto_create_until) if academic_year.auto_create_until else 'не указана' }}</strong>
+    </p>
+    {% endif %}
 </div>
 
 <!-- Список существующих приказов -->
@@ -52,9 +73,14 @@
 <div class="card">
     <h2>➕ Создать приказ вручную</h2>
     <form method="POST">
+        <input type="hidden" name="academic_year_id" value="{{ academic_year.id if academic_year else '' }}">
+
         <div class="form-group">
             <label>Дата зачисления *</label>
-            <input type="date" name="enrollment_date" class="form-control" style="max-width: 300px;" required>
+            <input type="date" name="enrollment_date" class="form-control" style="max-width: 300px;"
+                   value="{{ academic_year.enrollment_date.strftime('%Y-%m-%d') if academic_year and academic_year.enrollment_date else '' }}"
+                   required>
+            <small style="color: #666;">По умолчанию: {{ format_date_ru(academic_year.enrollment_date) if academic_year and academic_year.enrollment_date else 'не указана' }}</small>
         </div>
 
         <div class="form-group">

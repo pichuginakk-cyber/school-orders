@@ -12,14 +12,20 @@
     </p>
     <form method="POST">
         <div class="form-group">
-            <label>Название школы</label>
+            <label>Название школы *</label>
             <input type="text" name="name" class="form-control"
                    value="{{ school.name if school else 'ЧУ ОО ЦО «АСПЕКТ»' }}" required>
         </div>
         <div class="form-group">
-            <label>ФИО руководителя подразделения</label>
+            <label>ФИО руководителя подразделения *</label>
             <input type="text" name="director" class="form-control"
                    value="{{ school.director if school else 'Пичугина К.К.' }}" required>
+        </div>
+        <div class="form-group">
+            <label>Номер школы (для договоров) *</label>
+            <input type="number" name="school_number" class="form-control"
+                   value="{{ school.school_number if school else 32 }}" required>
+            <small style="color: #666;">Используется в номерах договоров: ПКВ/1Б/<strong>32</strong></small>
         </div>
         <button type="submit" class="btn btn-primary">Сохранить и продолжить</button>
     </form>
