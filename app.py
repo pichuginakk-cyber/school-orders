@@ -630,9 +630,152 @@ def orders():
                            academic_year=academic_year)
 
 
+# ============================================================
+# ============= МАССОВЫЙ ИМПОРТ ПРИКАЗОВ ИЗ EXCEL ============
+# ============================================================
+
+@app.route('/orders/import', methods=['GET', 'POST'])
+def orders_import():
+    """Массовое создание приказов из Excel"""
+    school = School.query.first()
+    if not school:
+        return redirect(url_for('setup'))
+
+    academic_year = get_default_academic_year()
+
+    if request.method == 'POST':
+        file = request.files.get('file')
+        if not file or not file.filename.endswith(('.xlsx', '.xls')):
+            flash('Загрузите файл Excel (.xlsx)', 'error')
+            return redirect(url_for('orders_import'))
+
+        try:
+            import openpyxl
+            wb = openpyxl.load_workbook(file, read_only=True)
+            ws = wb.active
+
+            # Собираем данные из Excel
+            # Колонки: A=ФИО, B=Дата рождения, C=Возрастная группа, D=Дата приказа
+            orders_data = {}  # {дата_приказа: [список учеников]}
+
+            for idx, row in enumerate(ws.iter_rows(min_row=2, values_only=True)):
+                if not row or not row[0]:
+                    continue
+
+                full_name = str(row[0]).strip()
+                birth_date = None
+                class_name = str(row[2]).strip() if row[2] else None
+                order_date = None
+
+                # Дата рождения
+                if row[1]:
+                    if hasattr(row[1], 'date'):
+                        birth_date = row[1].date()
+                    else:
+                        birth_date = parse_date(str(row[1]).strip())
+
+                # Дата приказа
+                if row[3]:
+                    if hasattr(row[3], 'date'):
+                        order_date = row[3].date()
+                    else:
+                        order_date = parse_date(str(row[3]).strip())
+
+                if not full_name or not class_name or not order_date:
+                    continue
+
+                # Группируем по дате приказа
+                if order_date not in orders_data:
+                    orders_data[order_date] = []
+
+                orders_data[order_date].append({
+                    'full_name': full_name,
+                    'birth_date': birth_date,
+                    'class_name': class_name
+                })
+
+            # Создаём приказы для каждой группы
+            created_orders = []
+            for order_date, students_list in orders_data.items():
+                student_ids = []
+
+                for student_data in students_list:
+                    # Создаём или находим класс
+                    cls = get_or_create_class(school.id, student_data['class_name'])
+
+                    # Создаём или находим ученика
+                    student = Student.query.filter_by(
+                        school_id=school.id,
+                        full_name=student_data['full_name'],
+                        class_id=cls.id
+                    ).first()
+
+                    if not student:
+                        student = Student(
+                            school_id=school.id,
+                            class_id=cls.id,
+                            full_name=student_data['full_name'],
+                            birth_date=student_data['birth_date']
+                        )
+                        db.session.add(student)
+                        db.session.flush()
+
+                    # Создаём договор, если нет
+                    contract = Contract.query.filter_by(student_id=student.id).first()
+                    if not contract:
+                        last_contract = Contract.query.order_by(Contract.id.desc()).first()
+                        if last_contract:
+                            try:
+                                num = int(last_contract.contract_number) + 1
+                            except (ValueError, TypeError):
+                                num = 1
+                        else:
+                            num = 1
+                        contract = Contract(
+                            student_id=student.id,
+                            class_id=cls.id,
+                            contract_number=str(num),
+                            sign_date=order_date,
+                            status='активный'
+                        )
+                        db.session.add(contract)
+                        db.session.flush()
+
+                    student_ids.append(str(student.id))
+
+                # Создаём приказ
+                if student_ids:
+                    order_number = get_next_order_number(school.id, academic_year.id)
+                    order = Order(
+                        school_id=school.id,
+                        academic_year_id=academic_year.id,
+                        order_number=order_number,
+                        order_date=order_date,
+                        student_ids=','.join(student_ids),
+                        enrollment_date=order_date  # Дата зачисления = дата приказа
+                    )
+                    db.session.add(order)
+                    created_orders.append(order_number)
+
+            db.session.commit()
+
+            if created_orders:
+                flash(f'Создано приказов: {len(created_orders)} ({", ".join(created_orders)})', 'success')
+            else:
+                flash('Не удалось создать приказы. Проверьте файл.', 'error')
+
+            return redirect(url_for('orders'))
+
+        except Exception as e:
+            flash(f'Ошибка при импорте: {str(e)}', 'error')
+            return redirect(url_for('orders_import'))
+
+    return render_template('orders_import.html')
+
+
 @app.route('/orders/<int:order_id>/download')
 def order_download(order_id):
-    """Скачать приказ о зачислении в Word"""
+    """Скачать приказ о зачислении в Word (по шаблону школы)"""
     order = Order.query.get_or_404(order_id)
     school = School.query.first()
 
@@ -641,7 +784,7 @@ def order_download(order_id):
 
     try:
         from docx import Document
-        from docx.shared import Pt, Cm
+        from docx.shared import Pt, Cm, RGBColor
         from docx.enum.text import WD_ALIGN_PARAGRAPH
 
         doc = Document()
@@ -652,55 +795,121 @@ def order_download(order_id):
         font.name = 'Times New Roman'
         font.size = Pt(12)
 
-        # Заголовок
+        # Город и дата в правом верхнем углу
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        run = p.add_run(f'г. Санкт-Петербург {format_date_ru(order.order_date)}')
+        run.font.name = 'Times New Roman'
+        run.font.size = Pt(12)
+
+        # Заголовок приказа (жирный)
         title = doc.add_paragraph()
         title.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        run = title.add_run(f'ПРИКАЗ № {order.order_number}')
+        run = title.add_run(f'Приказ № {order.order_number}')
         run.bold = True
         run.font.size = Pt(14)
-        run.font.name = 'Times New Roman'
-
-        # Дата
-        date_p = doc.add_paragraph()
-        date_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        run = date_p.add_run(f'от {format_date_ru(order.order_date)}')
         run.font.name = 'Times New Roman'
 
         # Подзаголовок
         subtitle = doc.add_paragraph()
         subtitle.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        run = subtitle.add_run('О зачислении обучающихся')
-        run.bold = True
+        run = subtitle.add_run('(распоряжение)')
         run.font.name = 'Times New Roman'
+        run.font.size = Pt(12)
+
+        subtitle2 = doc.add_paragraph()
+        subtitle2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        run = subtitle2.add_run('о зачислении на обучение')
+        run.font.name = 'Times New Roman'
+        run.font.size = Pt(12)
+
+        doc.add_paragraph()
+
+        # Основание
+        p = doc.add_paragraph()
+        run = p.add_run(
+            'На основании заключенных договоров с родителями/законными представителями '
+            'несовершеннолетнего (далее - Обучающийся)'
+        )
+        run.font.name = 'Times New Roman'
+        run.font.size = Pt(12)
 
         doc.add_paragraph()
 
         # ПРИКАЗЫВАЮ
         p = doc.add_paragraph()
-        run = p.add_run('ПРИКАЗЫВАЮ:')
+        run = p.add_run('Приказываю:')
         run.bold = True
         run.font.name = 'Times New Roman'
+        run.font.size = Pt(12)
 
-        # Пункт 1
+        # Пункт 1 - зачисление
+        # Определяем возрастную группу (берём из первого ученика)
+        first_student = students_list[0] if students_list else None
+        class_name = first_student.class_obj.name if first_student and first_student.class_obj else 'возрастную группу'
+
         p = doc.add_paragraph()
         run = p.add_run(
-            f'1. Зачислить с {format_date_ru(order.enrollment_date)} '
-            f'в подразделение «2-ая линия» ЧУ ОО ЦО «АСПЕКТ» следующих обучающихся:'
+            f'Зачислить с {format_date_ru(order.enrollment_date)} на обучение '
+            f'в подразделение №2 школы «АСПЕКТ» «2-я линия» {class_name}:'
         )
         run.font.name = 'Times New Roman'
+        run.font.size = Pt(12)
 
-        # Список учеников
-        for idx, student in enumerate(students_list, 1):
-            p = doc.add_paragraph()
-            run = p.add_run(f'{idx}. {student.full_name}')
-            run.font.name = 'Times New Roman'
+        doc.add_paragraph()
 
+        # Таблица учеников
+        table = doc.add_table(rows=1, cols=3)
+        table.style = 'Table Grid'
+
+        # Заголовки таблицы
+        hdr = table.rows[0].cells
+        hdr[0].text = 'ФИО'
+        hdr[1].text = '№ договора'
+        hdr[2].text = 'Дата договора'
+
+        for cell in hdr:
+            for paragraph in cell.paragraphs:
+                paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                for run in paragraph.runs:
+                    run.bold = True
+                    run.font.name = 'Times New Roman'
+                    run.font.size = Pt(12)
+
+        # Данные учеников
+        for student in students_list:
+            if not student:
+                continue
+
+            contract = Contract.query.filter_by(student_id=student.id).first()
+
+            row = table.add_row().cells
+            row[0].text = student.full_name
+            row[1].text = contract.contract_number if contract else ''
+            row[2].text = format_date_ru(contract.sign_date) if contract else ''
+
+            for cell in row:
+                for paragraph in cell.paragraphs:
+                    for run in paragraph.runs:
+                        run.font.name = 'Times New Roman'
+                        run.font.size = Pt(12)
+
+        doc.add_paragraph()
+
+        # Адрес обучения
+        p = doc.add_paragraph()
+        run = p.add_run('Обучение осуществлять по адресу: СПб, В.О., 2-я линия, д. 43, лит. В')
+        run.font.name = 'Times New Roman'
+        run.font.size = Pt(12)
+
+        doc.add_paragraph()
         doc.add_paragraph()
 
         # Подпись
         p = doc.add_paragraph()
-        run = p.add_run(f'Руководитель подразделения                 {DIRECTOR_NAME}')
+        run = p.add_run(f'Руководитель подразделения ____________________ {DIRECTOR_NAME}')
         run.font.name = 'Times New Roman'
+        run.font.size = Pt(12)
 
         # Сохраняем в память
         buffer = io.BytesIO()

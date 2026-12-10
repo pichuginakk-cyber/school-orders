@@ -34,6 +34,7 @@
             position: sticky;
             top: 0;
             z-index: 100;
+            flex-wrap: wrap;
         }
 
         .navbar .logo {
@@ -67,6 +68,7 @@
             font-size: 14px;
             font-weight: 500;
             transition: all 0.2s;
+            white-space: nowrap;
         }
 
         .navbar nav a:hover {
@@ -365,6 +367,7 @@
             <a href="{{ url_for('students') }}" class="{{ 'active' if request.endpoint in ['students', 'students_add', 'students_delete'] else '' }}">Дети</a>
             <a href="{{ url_for('students_import') }}" class="{{ 'active' if request.endpoint == 'students_import' else '' }}">📥 Импорт</a>
             <a href="{{ url_for('orders') }}" class="{{ 'active' if request.endpoint in ['orders', 'order_download'] else '' }}">Зачисление (З)</a>
+            <a href="{{ url_for('orders_import') }}" class="{{ 'active' if request.endpoint == 'orders_import' else '' }}">📋 Импорт приказов</a>
             <a href="{{ url_for('expulsion_orders') }}" class="{{ 'active' if request.endpoint and 'expulsion' in request.endpoint else '' }}">Отчисление (О)</a>
             <a href="{{ url_for('teachers') }}" class="{{ 'active' if request.endpoint == 'teachers' else '' }}">👨‍🏫 Учителя</a>
             <a href="{{ url_for('psychologists') }}" class="{{ 'active' if request.endpoint == 'psychologists' else '' }}">🧠 Психологи</a>

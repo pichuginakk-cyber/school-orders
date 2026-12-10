@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Импорт приказов из Excel{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>📥 Массовое создание приказов из Excel</h1>
+    <a href="{{ url_for('orders') }}" class="btn btn-outline">← К приказам</a>
+</div>
+
+<div class="card">
+    <h2>Загрузка файла Excel</h2>
+    <p style="color: #666; margin-bottom: 20px;">
+        Загрузите файл Excel со списком учеников. Приказы будут созданы автоматически,
+        группируя учеников по дате приказа.
+    </p>
+
+    <div style="background: #f8f9fa; padding: 16px; border-radius: 8px; margin-bottom: 20px;">
+        <strong>Формат файла:</strong>
+        <ul style="margin-top: 8px; margin-left: 20px; color: #555;">
+            <li><strong>Колонка A:</strong> ФИО ученика</li>
+            <li><strong>Колонка B:</strong> Дата рождения (ДД.ММ.ГГГГ)</li>
+            <li><strong>Колонка C:</strong> Возрастная группа (например, "1-я возрастная группа")</li>
+            <li><strong>Колонка D:</strong> Дата приказа (ДД.ММ.ГГГГ)</li>
+            <li>Первая строка — заголовки (игнорируется)</li>
+        </ul>
+        <p style="margin-top: 12px; color: #c0392b;">
+            ⚠️ <strong>Важно:</strong> Ученики с одинаковой датой приказа будут объединены в один приказ.
+        </p>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data">
+        <div class="form-group">
+            <label>Выберите файл Excel</label>
+            <input type="file" name="file" class="form-control" accept=".xlsx,.xls" required>
+        </div>
+        <button type="submit" class="btn btn-primary">📥 Создать приказы</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>💡 Пример файла</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>A (ФИО)</th>
+                <th>B (Дата рождения)</th>
+                <th>C (Возрастная группа)</th>
+                <th>D (Дата приказа)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Пранов Кристиан Вадимович</td>
+                <td>15.03.2020</td>
+                <td>1-я возрастная группа</td>
+                <td>15.02.2026</td>
+            </tr>
+            <tr>
+                <td>Иванова Мария Ивановна</td>
+                <td>22.07.2020</td>
+                <td>1-я возрастная группа</td>
+                <td>15.02.2026</td>
+            </tr>
+            <tr>
+                <td>Петров Алексей Сергеевич</td>
+                <td>01.11.2019</td>
+                <td>2-я возрастная группа</td>
+                <td>20.02.2026</td>
+            </tr>
+        </tbody>
+    </table>
+    <p style="margin-top: 12px; color: #666; font-size: 14px;">
+        В этом примере будут созданы 2 приказа: один на 15.02.2026 (2 ученика) и один на 20.02.2026 (1 ученик).
+    </p>
+</div>
+{% endblock %}

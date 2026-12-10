@@ -4,8 +4,9 @@
 {% block content %}
 <div class="page-header">
     <h1>📄 Приказы о зачислении (З)</h1>
-    <div>
-        <span style="color: #666; font-size: 14px;">Учебный год: {{ academic_year.name }}</span>
+    <div class="flex gap-8">
+        <a href="{{ url_for('orders_import') }}" class="btn btn-primary">📥 Массовый импорт из Excel</a>
+        <span style="color: #666; font-size: 14px; align-self: center;">Учебный год: {{ academic_year.name }}</span>
     </div>
 </div>
 
@@ -47,9 +48,9 @@
     {% endif %}
 </div>
 
-<!-- Форма создания нового приказа -->
+<!-- Форма создания нового приказа вручную -->
 <div class="card">
-    <h2>➕ Создать новый приказ о зачислении</h2>
+    <h2>➕ Создать приказ вручную</h2>
     <form method="POST">
         <div class="form-group">
             <label>Дата зачисления *</label>
