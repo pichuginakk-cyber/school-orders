@@ -38,21 +38,29 @@
     </form>
 </div>
 
-<!-- Фильтр по классу -->
+<!-- Поиск и фильтр -->
 <div class="card">
     <div class="flex-between mb-16">
         <h2 style="margin-bottom: 0; border: none; padding: 0;">📋 Список учеников ({{ students|length }})</h2>
-        <form method="GET" class="flex gap-8">
-            <select name="class_id" class="form-control" style="width: auto;" onchange="this.form.submit()">
-                <option value="">Все классы</option>
-                {% for cls in classes %}
-                    <option value="{{ cls.id }}" {{ 'selected' if current_class_id == cls.id else '' }}>
-                        {{ cls.name }}
-                    </option>
-                {% endfor %}
-            </select>
-        </form>
     </div>
+
+    <form method="GET" class="flex gap-16" style="margin-bottom: 24px;">
+        <div class="search-box" style="flex: 1; margin-bottom: 0;">
+            <input type="text" name="search" placeholder="Поиск по фамилии..." value="{{ search }}">
+        </div>
+        <select name="class_id" class="form-control" style="width: auto; min-width: 200px;" onchange="this.form.submit()">
+            <option value="">Все классы</option>
+            {% for cls in classes %}
+                <option value="{{ cls.id }}" {{ 'selected' if current_class_id == cls.id else '' }}>
+                    {{ cls.name }}
+                </option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-secondary">Найти</button>
+        {% if search or current_class_id %}
+        <a href="{{ url_for('students') }}" class="btn btn-outline">Сбросить</a>
+        {% endif %}
+    </form>
 
     {% if students %}
     <form method="POST" action="{{ url_for('students_delete') }}" id="delete-form">
@@ -88,7 +96,7 @@
     {% else %}
     <div class="empty-state">
         <div class="icon">👦</div>
-        <p>Ученики ещё не добавлены</p>
+        <p>Ученики не найдены</p>
         <p style="font-size: 13px;">Добавьте первого ученика через форму выше или импортируйте из Excel</p>
     </div>
     {% endif %}
@@ -97,7 +105,6 @@
 
 {% block scripts %}
 <script>
-    // Выбор всех чекбоксов
     document.getElementById('select-all')?.addEventListener('change', function() {
         document.querySelectorAll('input[name="student_ids"]').forEach(cb => {
             cb.checked = this.checked;

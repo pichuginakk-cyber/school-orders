@@ -6,91 +6,91 @@
     <title>{% block title %}АСПЕКТ{% endblock %} — Система приказов</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-            font-family: 'Inter', sans-serif;
-            background: #f8f9fa;
-            color: #333;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #ffffff;
+            color: #1a1a1a;
             min-height: 100vh;
+            line-height: 1.6;
         }
 
         h1, h2, h3, h4, h5, h6 {
-            font-family: 'Montserrat', sans-serif;
             font-weight: 600;
             color: #1a1a1a;
+            line-height: 1.3;
         }
 
         /* === Навигация === */
         .navbar {
-            background: #1a1a1a;
-            padding: 0 32px;
+            background: #ffffff;
+            border-bottom: 1px solid #e5e5e5;
+            padding: 0 48px;
             display: flex;
             align-items: center;
-            height: 64px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            height: 72px;
             position: sticky;
             top: 0;
             z-index: 100;
-            flex-wrap: wrap;
         }
 
         .navbar .logo {
-            color: #fff;
-            font-family: 'Montserrat', sans-serif;
+            color: #1a1a1a;
             font-weight: 700;
-            font-size: 18px;
+            font-size: 20px;
             text-decoration: none;
-            margin-right: 40px;
+            margin-right: 48px;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 12px;
+            letter-spacing: -0.5px;
         }
 
         .navbar .logo .logo-accent {
-            color: #c0392b;
+            color: #2d5a3d;
+            font-size: 24px;
         }
 
         .navbar nav {
             display: flex;
-            gap: 4px;
+            gap: 8px;
             flex: 1;
             flex-wrap: wrap;
         }
 
         .navbar nav a {
-            color: #ddd;
+            color: #666;
             text-decoration: none;
-            padding: 8px 14px;
+            padding: 8px 16px;
             border-radius: 6px;
             font-size: 14px;
             font-weight: 500;
             transition: all 0.2s;
-            white-space: nowrap;
         }
 
         .navbar nav a:hover {
-            background: #2a2a2a;
-            color: #fff;
+            background: #f5f5f5;
+            color: #1a1a1a;
         }
 
         .navbar nav a.active {
-            background: #c0392b;
+            background: #1a1a1a;
             color: #fff;
         }
 
         /* === Контейнер === */
         .container {
-            max-width: 1200px;
-            margin: 32px auto;
-            padding: 0 24px;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 48px 24px;
         }
 
         /* === Заголовок страницы === */
         .page-header {
-            margin-bottom: 24px;
+            margin-bottom: 32px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -99,29 +99,31 @@
         }
 
         .page-header h1 {
-            font-size: 28px;
+            font-size: 32px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
         }
 
         /* === Карточка === */
         .card {
-            background: #fff;
+            background: #ffffff;
+            border: 1px solid #e5e5e5;
             border-radius: 12px;
-            padding: 24px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            padding: 32px;
             margin-bottom: 24px;
         }
 
         .card h2 {
             font-size: 20px;
-            margin-bottom: 16px;
-            padding-bottom: 12px;
-            border-bottom: 1px solid #eee;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #e5e5e5;
         }
 
         /* === Кнопки === */
         .btn {
             display: inline-block;
-            padding: 10px 20px;
+            padding: 12px 24px;
             border-radius: 8px;
             font-size: 14px;
             font-weight: 500;
@@ -134,78 +136,109 @@
         }
 
         .btn-primary {
-            background: #c0392b;
-            color: #fff;
-        }
-
-        .btn-primary:hover {
-            background: #a93226;
-        }
-
-        .btn-secondary {
             background: #1a1a1a;
             color: #fff;
         }
 
-        .btn-secondary:hover {
+        .btn-primary:hover {
             background: #333;
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #1a1a1a;
+            border: 1px solid #e5e5e5;
+        }
+
+        .btn-secondary:hover {
+            background: #e5e5e5;
         }
 
         .btn-outline {
             background: transparent;
             color: #1a1a1a;
-            border: 1px solid #ddd;
+            border: 1px solid #e5e5e5;
         }
 
         .btn-outline:hover {
-            background: #f0f0f0;
+            background: #f5f5f5;
         }
 
         .btn-danger {
-            background: #e74c3c;
+            background: #dc3545;
             color: #fff;
         }
 
         .btn-danger:hover {
-            background: #c0392b;
+            background: #c82333;
         }
 
         .btn-sm {
-            padding: 6px 12px;
+            padding: 8px 16px;
             font-size: 13px;
         }
 
         /* === Формы === */
         .form-group {
-            margin-bottom: 16px;
+            margin-bottom: 20px;
         }
 
         .form-group label {
             display: block;
             font-weight: 500;
-            margin-bottom: 6px;
+            margin-bottom: 8px;
             font-size: 14px;
-            color: #555;
+            color: #1a1a1a;
         }
 
         .form-control {
             width: 100%;
-            padding: 10px 14px;
-            border: 1px solid #ddd;
+            padding: 12px 16px;
+            border: 1px solid #e5e5e5;
             border-radius: 8px;
             font-size: 14px;
             font-family: 'Inter', sans-serif;
-            transition: border-color 0.2s;
+            transition: all 0.2s;
+            background: #fff;
         }
 
         .form-control:focus {
             outline: none;
-            border-color: #c0392b;
-            box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.1);
+            border-color: #1a1a1a;
+            box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.1);
         }
 
         select.form-control {
             background: #fff;
+        }
+
+        /* === Поиск === */
+        .search-box {
+            position: relative;
+            margin-bottom: 24px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 16px 12px 44px;
+            border: 1px solid #e5e5e5;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #1a1a1a;
+        }
+
+        .search-box::before {
+            content: '🔍';
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 14px;
         }
 
         /* === Таблицы === */
@@ -216,18 +249,20 @@
         }
 
         table th {
-            background: #f5f5f5;
-            padding: 12px;
+            background: #f9f9f9;
+            padding: 12px 16px;
             text-align: left;
             font-weight: 600;
             font-size: 13px;
-            color: #555;
-            border-bottom: 2px solid #ddd;
+            color: #666;
+            border-bottom: 1px solid #e5e5e5;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
 
         table td {
-            padding: 12px;
-            border-bottom: 1px solid #eee;
+            padding: 16px;
+            border-bottom: 1px solid #f0f0f0;
             font-size: 14px;
         }
 
@@ -243,21 +278,21 @@
 
         /* === Flash-сообщения === */
         .flash {
-            padding: 12px 20px;
+            padding: 16px 20px;
             border-radius: 8px;
-            margin-bottom: 20px;
+            margin-bottom: 24px;
             font-size: 14px;
             font-weight: 500;
         }
 
         .flash.success {
-            background: #d4edda;
+            background: #f0f9f4;
             color: #155724;
             border-left: 4px solid #28a745;
         }
 
         .flash.error {
-            background: #f8d7da;
+            background: #fef2f2;
             color: #721c24;
             border-left: 4px solid #dc3545;
         }
@@ -265,39 +300,43 @@
         /* === Сетка === */
         .grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
         }
 
         .stat-card {
-            background: #fff;
+            background: #ffffff;
+            border: 1px solid #e5e5e5;
             border-radius: 12px;
-            padding: 24px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-            border-left: 4px solid #c0392b;
+            padding: 32px;
+            transition: all 0.2s;
+        }
+
+        .stat-card:hover {
+            border-color: #1a1a1a;
         }
 
         .stat-card .stat-value {
-            font-size: 32px;
+            font-size: 36px;
             font-weight: 700;
-            font-family: 'Montserrat', sans-serif;
             color: #1a1a1a;
+            margin-bottom: 8px;
         }
 
         .stat-card .stat-label {
-            color: #888;
+            color: #666;
             font-size: 14px;
-            margin-top: 4px;
         }
 
         /* === Чекбоксы в списке === */
         .student-checkbox {
             display: flex;
             align-items: center;
-            gap: 8px;
-            padding: 8px;
-            border-radius: 6px;
+            gap: 12px;
+            padding: 12px;
+            border-radius: 8px;
             cursor: pointer;
+            transition: background 0.2s;
         }
 
         .student-checkbox:hover {
@@ -305,19 +344,20 @@
         }
 
         .student-checkbox .class-badge {
-            background: #eee;
-            padding: 2px 8px;
-            border-radius: 4px;
+            background: #f0f0f0;
+            padding: 4px 12px;
+            border-radius: 12px;
             font-size: 12px;
             color: #666;
             margin-left: auto;
+            font-weight: 500;
         }
 
         /* === Пустое состояние === */
         .empty-state {
             text-align: center;
-            padding: 48px 24px;
-            color: #888;
+            padding: 64px 24px;
+            color: #999;
         }
 
         .empty-state .icon {
@@ -328,16 +368,16 @@
         /* === Бейдж статуса === */
         .badge {
             display: inline-block;
-            padding: 3px 10px;
+            padding: 4px 12px;
             border-radius: 12px;
             font-size: 12px;
             font-weight: 500;
         }
 
-        .badge-active { background: #d4edda; color: #155724; }
-        .badge-expelled { background: #f8d7da; color: #721c24; }
-        .badge-completed { background: #e2e3e5; color: #383d41; }
-        .badge-mass { background: #fff3cd; color: #856404; }
+        .badge-active { background: #f0f9f4; color: #155724; }
+        .badge-expelled { background: #fef2f2; color: #721c24; }
+        .badge-completed { background: #f5f5f5; color: #666; }
+        .badge-mass { background: #fffbeb; color: #92400e; }
 
         /* === Flex утилиты === */
         .flex { display: flex; }
@@ -352,7 +392,34 @@
         @media print {
             .navbar, .no-print { display: none !important; }
             .container { max-width: 100%; margin: 0; padding: 20px; }
-            .card { box-shadow: none; border: 1px solid #ddd; }
+            .card { border: 1px solid #ddd; box-shadow: none; }
+        }
+
+        /* === Адаптивность === */
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 0 24px;
+                height: auto;
+                flex-wrap: wrap;
+                padding: 16px 24px;
+            }
+
+            .navbar nav {
+                width: 100%;
+                margin-top: 16px;
+            }
+
+            .container {
+                padding: 24px 16px;
+            }
+
+            .page-header h1 {
+                font-size: 24px;
+            }
+
+            .card {
+                padding: 24px;
+            }
         }
     </style>
 </head>
@@ -366,7 +433,7 @@
             <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' else '' }}">Главная</a>
             <a href="{{ url_for('students') }}" class="{{ 'active' if request.endpoint in ['students', 'students_add', 'students_delete'] else '' }}">Дети</a>
             <a href="{{ url_for('students_import') }}" class="{{ 'active' if request.endpoint == 'students_import' else '' }}">📥 Импорт</a>
-            <a href="{{ url_for('orders') }}" class="{{ 'active' if request.endpoint in ['orders', 'order_download'] else '' }}">Зачисление (З)</a>
+            <a href="{{ url_for('orders') }}" class="{{ 'active' if request.endpoint in ['orders', 'order_download', 'order_view'] else '' }}">Зачисление (З)</a>
             <a href="{{ url_for('orders_import') }}" class="{{ 'active' if request.endpoint == 'orders_import' else '' }}">📋 Импорт приказов</a>
             <a href="{{ url_for('expulsion_orders') }}" class="{{ 'active' if request.endpoint and 'expulsion' in request.endpoint else '' }}">Отчисление (О)</a>
             <a href="{{ url_for('teachers') }}" class="{{ 'active' if request.endpoint == 'teachers' else '' }}">👨‍🏫 Учителя</a>
