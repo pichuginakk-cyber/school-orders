@@ -35,32 +35,41 @@
 <div class="card">
     <h2>📋 Созданные приказы</h2>
     {% if orders %}
-    <table>
-        <thead>
-            <tr>
-                <th>Номер приказа</th>
-                <th>Дата приказа</th>
-                <th>Дата зачисления</th>
-                <th>Кол-во учеников</th>
-                <th>Действия</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for order in orders %}
-            <tr>
-                <td><strong>{{ order.order_number }}</strong></td>
-                <td>{{ order.order_date.strftime('%d.%m.%Y') }}</td>
-                <td>{{ order.enrollment_date.strftime('%d.%m.%Y') if order.enrollment_date else '—' }}</td>
-                <td>{{ order.student_ids.split(',')|length }}</td>
-                <td>
-                    <a href="{{ url_for('order_download', order_id=order.id) }}" class="btn btn-primary btn-sm">
-                        📥 Скачать Word
-                    </a>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    <form method="POST" id="orders-form">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 40px;"><input type="checkbox" id="select-all"></th>
+                    <th>Номер приказа</th>
+                    <th>Дата приказа</th>
+                    <th>Дата зачисления</th>
+                    <th>Кол-во учеников</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td><input type="checkbox" name="order_ids" value="{{ order.id }}"></td>
+                    <td><strong>{{ order.order_number }}</strong></td>
+                    <td>{{ order.order_date.strftime('%d.%m.%Y') }}</td>
+                    <td>{{ order.enrollment_date.strftime('%d.%m.%Y') if order.enrollment_date else '—' }}</td>
+                    <td>{{ order.student_ids.split(',')|length }}</td>
+                    <td>
+                        <a href="{{ url_for('order_view', order_id=order.id) }}" class="btn btn-outline btn-sm">👁 Просмотр</a>
+                        <a href="{{ url_for('order_download', order_id=order.id) }}" class="btn btn-primary btn-sm">📥 Word</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="mt-16">
+            <button type="submit" name="action" value="delete" class="btn btn-danger btn-sm"
+                    onclick="return confirm('Удалить выбранные приказы?')">
+                🗑 Удалить выбранные
+            </button>
+        </div>
+    </form>
     {% else %}
     <div class="empty-state">
         <div class="icon">📄</div>
@@ -111,4 +120,14 @@
         <button type="submit" class="btn btn-primary">📄 Создать приказ</button>
     </form>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('select-all')?.addEventListener('change', function() {
+        document.querySelectorAll('input[name="order_ids"]').forEach(cb => {
+            cb.checked = this.checked;
+        });
+    });
+</script>
 {% endblock %}

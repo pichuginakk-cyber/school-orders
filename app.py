@@ -40,25 +40,25 @@ class School(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(200))
     director = db.Column(db.String(200))
-    school_number = db.Column(db.Integer, default=32)  # номер школы для договоров
+    school_number = db.Column(db.Integer, default=32)
 
 
 class AcademicYear(db.Model):
     """Учебный год"""
     id = db.Column(db.Integer, primary_key=True)
     school_id = db.Column(db.Integer, db.ForeignKey('school.id'))
-    name = db.Column(db.String(50))  # например "2026-2027"
-    enrollment_date = db.Column(db.Date)  # дата зачисления по умолчанию (01.09.2026)
-    auto_create_until = db.Column(db.Date)  # дата, до которой можно авто-создавать приказы (31.08.2026)
+    name = db.Column(db.String(50))
+    enrollment_date = db.Column(db.Date)
+    auto_create_until = db.Column(db.Date)
 
 
 class Class(db.Model):
     """Класс / возрастная группа"""
     id = db.Column(db.Integer, primary_key=True)
     school_id = db.Column(db.Integer, db.ForeignKey('school.id'))
-    name = db.Column(db.String(50))          # например "1Б"
-    order_name = db.Column(db.String(100))   # название для приказов
-    contract_name = db.Column(db.String(100))  # название для договоров
+    name = db.Column(db.String(50))
+    order_name = db.Column(db.String(100))
+    contract_name = db.Column(db.String(100))
 
 
 class Student(db.Model):
@@ -80,7 +80,7 @@ class Contract(db.Model):
     class_id = db.Column(db.Integer, db.ForeignKey('class.id'))
     contract_number = db.Column(db.String(50))
     sign_date = db.Column(db.Date)
-    status = db.Column(db.String(20), default='активный')  # активный / отчислен / завершен
+    status = db.Column(db.String(20), default='активный')
 
     student = db.relationship('Student', backref='contract', uselist=False)
     class_obj = db.relationship('Class')
@@ -91,9 +91,9 @@ class Order(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     school_id = db.Column(db.Integer, db.ForeignKey('school.id'))
     academic_year_id = db.Column(db.Integer, db.ForeignKey('academic_year.id'))
-    order_number = db.Column(db.String(50))   # 32-N-2026-З
+    order_number = db.Column(db.String(50))
     order_date = db.Column(db.Date)
-    student_ids = db.Column(db.Text)          # список ID через запятую
+    student_ids = db.Column(db.Text)
     enrollment_date = db.Column(db.Date, nullable=True)
 
     academic_year = db.relationship('AcademicYear')
@@ -104,13 +104,13 @@ class ExpulsionOrder(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     school_id = db.Column(db.Integer, db.ForeignKey('school.id'))
     academic_year_id = db.Column(db.Integer, db.ForeignKey('academic_year.id'))
-    order_number = db.Column(db.String(50))   # 32-N-2026-О
+    order_number = db.Column(db.String(50))
     order_date = db.Column(db.Date)
     expulsion_date = db.Column(db.Date)
     is_mass = db.Column(db.Boolean, default=False)
     contract_id = db.Column(db.Integer, db.ForeignKey('contract.id'), nullable=True)
     class_id = db.Column(db.Integer, db.ForeignKey('class.id'), nullable=True)
-    student_ids = db.Column(db.Text, nullable=True)  # для массовых
+    student_ids = db.Column(db.Text, nullable=True)
 
     contract = db.relationship('Contract')
     class_obj = db.relationship('Class')
@@ -132,7 +132,7 @@ class Psychologist(db.Model):
 
 
 class Subgroup(db.Model):
-    """Подгруппа внутри класса (задел на будущее, этап РГ)"""
+    """Подгруппа внутри класса"""
     id = db.Column(db.Integer, primary_key=True)
     school_id = db.Column(db.Integer, db.ForeignKey('school.id'))
     class_id = db.Column(db.Integer, db.ForeignKey('class.id'))
@@ -162,7 +162,7 @@ class ClassPsychologist(db.Model):
 
 
 class SubgroupOrder(db.Model):
-    """Приказ типа РГ (распределение по подгруппам)"""
+    """Приказ типа РГ"""
     id = db.Column(db.Integer, primary_key=True)
     school_id = db.Column(db.Integer, db.ForeignKey('school.id'))
     academic_year_id = db.Column(db.Integer, db.ForeignKey('academic_year.id'))
@@ -176,17 +176,13 @@ class SubgroupOrder(db.Model):
 # ============================================================
 
 def ensure_schema():
-    """
-    Автоматически создаёт таблицы и добавляет недостающие колонки.
-    Не пересоздаёт таблицы — только дополняет.
-    """
+    """Автоматически создаёт таблицы и добавляет недостающие колонки."""
     with app.app_context():
         db.create_all()
 
         inspector = db.inspect(db.engine)
 
         def add_column_if_missing(table_name, column_name, column_type):
-            """Добавить колонку, если её нет в таблице"""
             if table_name not in inspector.get_table_names():
                 return
             existing_columns = [c['name'] for c in inspector.get_columns(table_name)]
@@ -196,17 +192,12 @@ def ensure_schema():
                 )
                 print(f'  [+] Добавлена колонка {table_name}.{column_name}')
 
-        # Таблица school
         add_column_if_missing('school', 'school_number', 'INTEGER DEFAULT 32')
-
-        # Таблица academic_year - новые поля для правил учебного года
         add_column_if_missing('academic_year', 'enrollment_date', 'DATE')
         add_column_if_missing('academic_year', 'auto_create_until', 'DATE')
 
-        # Устанавливаем значения по умолчанию для существующих учебных годов
         for year in AcademicYear.query.all():
             if year.enrollment_date is None:
-                # Определяем год начала учебного года
                 try:
                     start_year = int(year.name.split('-')[0])
                     year.enrollment_date = date(start_year, 9, 1)
@@ -215,11 +206,9 @@ def ensure_schema():
                     year.enrollment_date = date(2026, 9, 1)
                     year.auto_create_until = date(2026, 8, 31)
 
-        # Таблица class
         add_column_if_missing('class', 'order_name', 'VARCHAR(100)')
         add_column_if_missing('class', 'contract_name', 'VARCHAR(100)')
 
-        # Таблица contract
         if 'contract' in inspector.get_table_names():
             cols = [c['name'] for c in inspector.get_columns('contract')]
             if 'contract_number' not in cols and 'number' in cols:
@@ -243,18 +232,14 @@ def ensure_schema():
                     "ALTER TABLE contract ADD COLUMN status VARCHAR(20) DEFAULT 'активный'"
                 ))
 
-        # Таблица expulsion_order
         add_column_if_missing('expulsion_order', 'is_mass', 'BOOLEAN DEFAULT 0')
         add_column_if_missing('expulsion_order', 'contract_id', 'INTEGER')
         add_column_if_missing('expulsion_order', 'class_id', 'INTEGER')
         add_column_if_missing('expulsion_order', 'student_ids', 'TEXT')
-
-        # Таблица order
         add_column_if_missing('order', 'enrollment_date', 'DATE')
 
         db.session.commit()
 
-        # Заполняем order_name и contract_name для существующих классов
         for c in Class.query.filter((Class.order_name == None) | (Class.order_name == '')).all():
             c.order_name = c.name
             c.contract_name = c.name
@@ -266,59 +251,38 @@ def ensure_schema():
 # ============================================================
 
 def generate_contract_number(full_name, class_name, school_number):
-    """
-    Генерирует номер договора по формату: ПКВ/1Б/32
-    Первые буквы ФИО / Класс / Номер школы
-    """
+    """Генерирует номер договора: ПКВ/1Б/32"""
     initials = ''.join([word[0].upper() for word in full_name.split() if word])
     return f'{initials}/{class_name}/{school_number}'
 
 
 def class_to_age_group(class_name):
-    """
-    Преобразует название класса в текст для приказа.
-    1Б -> 1-я возрастная группа
-    2Б -> 2-я возрастная группа
-    10А -> 10-я возрастная группа
-    """
+    """1Б -> 1-я возрастная группа"""
     if not class_name:
         return 'возрастную группу'
-
-    # Если уже содержит "возрастная группа" - оставляем как есть
     if 'возрастн' in class_name.lower():
         return class_name
-
-    # Извлекаем число из начала строки
     match = re.match(r'(\d+)', class_name)
     if match:
         num = match.group(1)
         return f'{num}-я возрастная группа'
-
     return class_name
 
 
 def class_to_age_group_accusative(class_name):
-    """
-    Преобразует название класса в винительный падеж для приказа.
-    1Б -> 1-ю возрастную группу
-    2Б -> 2-ю возрастную группу
-    """
+    """1Б -> 1-ю возрастную группу"""
     if not class_name:
         return 'возрастную группу'
-
     if 'возрастн' in class_name.lower():
         return class_name
-
     match = re.match(r'(\d+)', class_name)
     if match:
         num = match.group(1)
         return f'{num}-ю возрастную группу'
-
     return class_name
 
 
 def get_or_create_school(name, director):
-    """Получить или создать запись о школе"""
     school = School.query.first()
     if not school:
         school = School(name=name, director=director, school_number=SCHOOL_NUMBER)
@@ -328,15 +292,12 @@ def get_or_create_school(name, director):
 
 
 def get_or_create_academic_year(school_id, year_name):
-    """Получить или создать учебный год"""
     year = AcademicYear.query.filter_by(school_id=school_id, name=year_name).first()
     if not year:
-        # Определяем год начала
         try:
             start_year = int(year_name.split('-')[0])
         except (ValueError, IndexError):
             start_year = 2026
-
         year = AcademicYear(
             school_id=school_id,
             name=year_name,
@@ -349,7 +310,6 @@ def get_or_create_academic_year(school_id, year_name):
 
 
 def get_or_create_class(school_id, class_name):
-    """Получить или создать класс"""
     cls = Class.query.filter_by(school_id=school_id, name=class_name).first()
     if not cls:
         cls = Class(school_id=school_id, name=class_name,
@@ -360,7 +320,6 @@ def get_or_create_class(school_id, class_name):
 
 
 def get_next_order_number(school_id, academic_year_id):
-    """Генерация следующего номера приказа о зачислении: 32-N-2026-З"""
     last = Order.query.filter_by(school_id=school_id, academic_year_id=academic_year_id) \
         .order_by(Order.id.desc()).first()
     if last:
@@ -377,7 +336,6 @@ def get_next_order_number(school_id, academic_year_id):
 
 
 def get_next_expulsion_number(school_id, academic_year_id):
-    """Генерация следующего номера приказа об отчислении: 32-N-2026-О"""
     last = ExpulsionOrder.query.filter_by(school_id=school_id, academic_year_id=academic_year_id) \
         .order_by(ExpulsionOrder.id.desc()).first()
     if last:
@@ -406,7 +364,7 @@ def format_date_ru(d):
 
 
 def parse_date(s):
-    """Парсинг даты из строки формата YYYY-MM-DD или DD.MM.YYYY"""
+    """Парсинг даты из строки"""
     if not s:
         return None
     for fmt in ('%Y-%m-%d', '%d.%m.%Y'):
@@ -418,7 +376,6 @@ def parse_date(s):
 
 
 def get_default_academic_year():
-    """Получить или создать учебный год по умолчанию 2026-2027"""
     school = School.query.first()
     if not school:
         return None
@@ -431,13 +388,16 @@ def get_default_academic_year():
 
 @app.context_processor
 def inject_school():
-    """Данные школы доступны во всех шаблонах"""
+    """Данные школы и вспомогательные функции доступны во всех шаблонах"""
     school = School.query.first()
     academic_years = AcademicYear.query.order_by(AcademicYear.name.desc()).all() if school else []
     return dict(
         school=school,
         current_year=datetime.now().year,
-        academic_years=academic_years
+        academic_years=academic_years,
+        format_date_ru=format_date_ru,
+        class_to_age_group=class_to_age_group,
+        class_to_age_group_accusative=class_to_age_group_accusative
     )
 
 
@@ -447,7 +407,6 @@ def inject_school():
 
 @app.route('/')
 def index():
-    """Главная страница"""
     school = School.query.first()
     if not school:
         return redirect(url_for('setup'))
@@ -466,7 +425,6 @@ def index():
 
 @app.route('/setup', methods=['GET', 'POST'])
 def setup():
-    """Настройка школы при первом запуске"""
     school = School.query.first()
     if school and request.method == 'GET':
         return redirect(url_for('index'))
@@ -494,7 +452,6 @@ def setup():
             db.session.add(school)
         db.session.commit()
 
-        # Создаём учебный год по умолчанию
         get_or_create_academic_year(school.id, '2026-2027')
 
         flash('Школа успешно настроена!', 'success')
@@ -509,7 +466,6 @@ def setup():
 
 @app.route('/students')
 def students():
-    """Список учеников"""
     school = School.query.first()
     if not school:
         return redirect(url_for('setup'))
@@ -530,7 +486,6 @@ def students():
 
 @app.route('/students/add', methods=['POST'])
 def students_add():
-    """Добавление ученика"""
     school = School.query.first()
     if not school:
         return redirect(url_for('setup'))
@@ -563,7 +518,6 @@ def students_add():
 
 @app.route('/students/delete', methods=['POST'])
 def students_delete():
-    """Массовое удаление учеников"""
     ids = request.form.getlist('student_ids')
     if not ids:
         flash('Не выбраны ученики для удаления', 'error')
@@ -589,7 +543,6 @@ def students_delete():
 
 @app.route('/students/import', methods=['GET', 'POST'])
 def students_import():
-    """Импорт учеников из Excel"""
     school = School.query.first()
     if not school:
         return redirect(url_for('setup'))
@@ -650,12 +603,10 @@ def students_import():
 
 @app.route('/orders', methods=['GET', 'POST'])
 def orders():
-    """Приказы о зачислении"""
     school = School.query.first()
     if not school:
         return redirect(url_for('setup'))
 
-    # Получаем выбранный учебный год
     academic_year_id = request.args.get('year_id', type=int)
     if not academic_year_id:
         academic_year = get_default_academic_year()
@@ -664,6 +615,26 @@ def orders():
         academic_year = AcademicYear.query.get(academic_year_id)
 
     if request.method == 'POST':
+        action = request.form.get('action', 'create')
+
+        # Массовое удаление
+        if action == 'delete':
+            order_ids = request.form.getlist('order_ids')
+            if not order_ids:
+                flash('Не выбраны приказы для удаления', 'error')
+                return redirect(url_for('orders', year_id=academic_year_id))
+
+            count = 0
+            for oid in order_ids:
+                order = Order.query.get(int(oid))
+                if order:
+                    db.session.delete(order)
+                    count += 1
+            db.session.commit()
+            flash(f'Удалено приказов: {count}', 'success')
+            return redirect(url_for('orders', year_id=academic_year_id))
+
+        # Создание приказа
         student_ids = request.form.getlist('student_ids')
         enrollment_date_str = request.form.get('enrollment_date', '').strip()
         selected_year_id = request.form.get('academic_year_id', type=int)
@@ -676,7 +647,6 @@ def orders():
 
         enrollment_date = parse_date(enrollment_date_str)
         if not enrollment_date:
-            # Если дата не указана, используем дату зачисления из учебного года
             if selected_year and selected_year.enrollment_date:
                 enrollment_date = selected_year.enrollment_date
             else:
@@ -694,7 +664,6 @@ def orders():
         )
         db.session.add(order)
 
-        # Создаём договоры для зачисленных учеников
         for sid in student_ids:
             student = Student.query.get(int(sid))
             if student:
@@ -718,7 +687,6 @@ def orders():
         flash(f'Приказ {order_number} создан', 'success')
         return redirect(url_for('orders', year_id=selected_year.id))
 
-    # Список приказов
     orders_list = Order.query.filter_by(school_id=school.id, academic_year_id=academic_year_id) \
         .order_by(Order.id.desc()).all() if academic_year_id else []
     classes = Class.query.filter_by(school_id=school.id).order_by(Class.name).all()
@@ -734,13 +702,35 @@ def orders():
                            current_year_id=academic_year_id)
 
 
-# ============================================================
-# ============= МАССОВЫЙ ИМПОРТ ПРИКАЗОВ ИЗ EXCEL ============
-# ============================================================
+@app.route('/orders/<int:order_id>/view')
+def order_view(order_id):
+    """Просмотр приказа в браузере"""
+    order = Order.query.get_or_404(order_id)
+    school = School.query.first()
+
+    student_ids = [int(x) for x in order.student_ids.split(',') if x.strip()]
+    students_list = [Student.query.get(sid) for sid in student_ids if Student.query.get(sid)]
+
+    # Собираем данные с договорами
+    students_data = []
+    for student in students_list:
+        if not student:
+            continue
+        contract = Contract.query.filter_by(student_id=student.id).first()
+        students_data.append({
+            'student': student,
+            'contract': contract
+        })
+
+    return render_template('order_view.html',
+                           order=order,
+                           students_data=students_data,
+                           director=DIRECTOR_NAME,
+                           school=school)
+
 
 @app.route('/orders/import', methods=['GET', 'POST'])
 def orders_import():
-    """Массовое создание приказов из Excel"""
     school = School.query.first()
     if not school:
         return redirect(url_for('setup'))
@@ -769,10 +759,8 @@ def orders_import():
             wb = openpyxl.load_workbook(file, read_only=True)
             ws = wb.active
 
-            # Собираем данные из Excel
-            # Колонки: A=ФИО, B=Дата рождения, C=Возрастная группа, D=Дата приказа
-            orders_data = {}  # {дата_приказа: [список учеников]}
-            skipped_orders = []  # приказы, которые не были созданы (дата после cutoff)
+            orders_data = {}
+            skipped_orders = []
 
             for idx, row in enumerate(ws.iter_rows(min_row=2, values_only=True)):
                 if not row or not row[0]:
@@ -783,14 +771,12 @@ def orders_import():
                 class_name = str(row[2]).strip() if row[2] else None
                 order_date = None
 
-                # Дата рождения
                 if row[1]:
                     if hasattr(row[1], 'date'):
                         birth_date = row[1].date()
                     else:
                         birth_date = parse_date(str(row[1]).strip())
 
-                # Дата приказа
                 if row[3]:
                     if hasattr(row[3], 'date'):
                         order_date = row[3].date()
@@ -800,7 +786,6 @@ def orders_import():
                 if not full_name or not class_name or not order_date:
                     continue
 
-                # Проверяем, можно ли создать приказ автоматически
                 if academic_year.auto_create_until and order_date > academic_year.auto_create_until:
                     skipped_orders.append({
                         'full_name': full_name,
@@ -809,7 +794,6 @@ def orders_import():
                     })
                     continue
 
-                # Группируем по дате приказа
                 if order_date not in orders_data:
                     orders_data[order_date] = []
 
@@ -819,16 +803,13 @@ def orders_import():
                     'class_name': class_name
                 })
 
-            # Создаём приказы для каждой группы
             created_orders = []
             for order_date, students_list in orders_data.items():
                 student_ids = []
 
                 for student_data in students_list:
-                    # Создаём или находим класс
                     cls = get_or_create_class(school.id, student_data['class_name'])
 
-                    # Создаём или находим ученика
                     student = Student.query.filter_by(
                         school_id=school.id,
                         full_name=student_data['full_name'],
@@ -845,7 +826,6 @@ def orders_import():
                         db.session.add(student)
                         db.session.flush()
 
-                    # Создаём договор, если нет
                     contract = Contract.query.filter_by(student_id=student.id).first()
                     if not contract:
                         contract_number = generate_contract_number(
@@ -865,10 +845,8 @@ def orders_import():
 
                     student_ids.append(str(student.id))
 
-                # Создаём приказ
                 if student_ids:
                     order_number = get_next_order_number(school.id, academic_year.id)
-                    # Дата зачисления = дата из учебного года (например, 01.09.2026)
                     enrollment_date = academic_year.enrollment_date or order_date
 
                     order = Order(
@@ -884,7 +862,6 @@ def orders_import():
 
             db.session.commit()
 
-            # Формируем сообщение
             messages = []
             if created_orders:
                 messages.append(f'Создано приказов: {len(created_orders)} ({", ".join(created_orders)})')
@@ -907,7 +884,7 @@ def orders_import():
 
 @app.route('/orders/<int:order_id>/download')
 def order_download(order_id):
-    """Скачать приказ о зачислении в Word (по шаблону школы)"""
+    """Скачать приказ о зачислении в Word"""
     order = Order.query.get_or_404(order_id)
     school = School.query.first()
 
@@ -921,14 +898,12 @@ def order_download(order_id):
 
         doc = Document()
 
-        # Устанавливаем шрифт по умолчанию
         style = doc.styles['Normal']
         font = style.font
         font.name = 'Times New Roman'
         font.size = Pt(12)
 
         # Шапка: г. Санкт-Петербург слева, дата справа
-        # Используем таблицу 1x2 для точного позиционирования
         header_table = doc.add_table(rows=1, cols=2)
         header_table.autofit = False
 
@@ -947,7 +922,6 @@ def order_download(order_id):
 
         doc.add_paragraph()
 
-        # Заголовок приказа (жирный, по центру)
         title = doc.add_paragraph()
         title.alignment = WD_ALIGN_PARAGRAPH.CENTER
         run = title.add_run(f'Приказ № {order.order_number}')
@@ -955,7 +929,6 @@ def order_download(order_id):
         run.font.size = Pt(14)
         run.font.name = 'Times New Roman'
 
-        # Подзаголовок
         subtitle = doc.add_paragraph()
         subtitle.alignment = WD_ALIGN_PARAGRAPH.CENTER
         run = subtitle.add_run('(распоряжение)')
@@ -970,7 +943,6 @@ def order_download(order_id):
 
         doc.add_paragraph()
 
-        # Основание
         p = doc.add_paragraph()
         run = p.add_run(
             'На основании заключенных договоров с родителями/законными представителями '
@@ -981,15 +953,12 @@ def order_download(order_id):
 
         doc.add_paragraph()
 
-        # ПРИКАЗЫВАЮ
         p = doc.add_paragraph()
         run = p.add_run('Приказываю:')
         run.bold = True
         run.font.name = 'Times New Roman'
         run.font.size = Pt(12)
 
-        # Пункт 1 - зачисление
-        # Определяем возрастную группу (берём из первого ученика)
         first_student = students_list[0] if students_list else None
         class_name = first_student.class_obj.name if first_student and first_student.class_obj else ''
         age_group_text = class_to_age_group_accusative(class_name)
@@ -1004,11 +973,9 @@ def order_download(order_id):
 
         doc.add_paragraph()
 
-        # Таблица учеников
         table = doc.add_table(rows=1, cols=3)
         table.style = 'Table Grid'
 
-        # Заголовки таблицы
         hdr = table.rows[0].cells
         hdr[0].text = 'ФИО'
         hdr[1].text = '№ договора'
@@ -1022,7 +989,6 @@ def order_download(order_id):
                     run.font.name = 'Times New Roman'
                     run.font.size = Pt(12)
 
-        # Данные учеников
         for student in students_list:
             if not student:
                 continue
@@ -1042,7 +1008,6 @@ def order_download(order_id):
 
         doc.add_paragraph()
 
-        # Адрес обучения
         p = doc.add_paragraph()
         run = p.add_run('Обучение осуществлять по адресу: СПб, В.О., 2-я линия, д. 43, лит. В')
         run.font.name = 'Times New Roman'
@@ -1051,13 +1016,11 @@ def order_download(order_id):
         doc.add_paragraph()
         doc.add_paragraph()
 
-        # Подпись
         p = doc.add_paragraph()
         run = p.add_run(f'Руководитель подразделения ____________________ {DIRECTOR_NAME}')
         run.font.name = 'Times New Roman'
         run.font.size = Pt(12)
 
-        # Сохраняем в память
         buffer = io.BytesIO()
         doc.save(buffer)
         buffer.seek(0)
@@ -1081,7 +1044,6 @@ def order_download(order_id):
 
 @app.route('/expulsion-orders')
 def expulsion_orders():
-    """Реестр приказов об отчислении"""
     school = School.query.first()
     if not school:
         return redirect(url_for('setup'))
@@ -1102,7 +1064,6 @@ def expulsion_orders():
 
 @app.route('/expulsion-orders/create', methods=['GET', 'POST'])
 def expulsion_create():
-    """Создание индивидуального приказа об отчислении"""
     school = School.query.first()
     if not school:
         return redirect(url_for('setup'))
@@ -1131,7 +1092,6 @@ def expulsion_create():
             flash('Ученик не найден', 'error')
             return redirect(url_for('expulsion_create'))
 
-        # Создаём договор, если его нет
         contract = Contract.query.filter_by(student_id=student.id).first()
         if not contract:
             contract_number = generate_contract_number(
@@ -1172,7 +1132,6 @@ def expulsion_create():
 
 @app.route('/api/students-by-class/<int:class_id>')
 def api_students_by_class(class_id):
-    """AJAX: список учеников класса"""
     students = Student.query.filter_by(class_id=class_id).order_by(Student.full_name).all()
     result = [{'id': s.id, 'full_name': s.full_name} for s in students]
     return jsonify(result)
@@ -1180,7 +1139,6 @@ def api_students_by_class(class_id):
 
 @app.route('/expulsion-orders/<int:order_id>')
 def expulsion_view(order_id):
-    """Просмотр индивидуального приказа об отчислении"""
     order = ExpulsionOrder.query.get_or_404(order_id)
     if order.is_mass:
         return redirect(url_for('expulsion_view_mass', order_id=order.id))
@@ -1197,7 +1155,6 @@ def expulsion_view(order_id):
 
 @app.route('/expulsion-orders/<int:order_id>/edit', methods=['GET', 'POST'])
 def expulsion_edit(order_id):
-    """Редактирование индивидуального приказа об отчислении"""
     order = ExpulsionOrder.query.get_or_404(order_id)
     if order.is_mass:
         flash('Массовые приказы нельзя редактировать', 'error')
@@ -1226,7 +1183,6 @@ def expulsion_edit(order_id):
 
 @app.route('/expulsion-orders/<int:order_id>/mass')
 def expulsion_view_mass(order_id):
-    """Просмотр массового приказа об отчислении"""
     order = ExpulsionOrder.query.get_or_404(order_id)
     if not order.is_mass:
         return redirect(url_for('expulsion_view', order_id=order.id))
@@ -1250,7 +1206,6 @@ def expulsion_view_mass(order_id):
 
 @app.route('/expulsion-orders/mass', methods=['POST'])
 def mass_expulsion():
-    """Массовое отчисление (конец года)"""
     school = School.query.first()
     if not school:
         return redirect(url_for('setup'))
@@ -1303,7 +1258,6 @@ def mass_expulsion():
 
 @app.route('/expulsion-orders/<int:order_id>/download/word')
 def expulsion_download_word(order_id):
-    """Скачать приказ об отчислении в Word (универсальный)"""
     order = ExpulsionOrder.query.get_or_404(order_id)
     school = School.query.first()
 
@@ -1511,7 +1465,6 @@ def expulsion_download_word(order_id):
 
 
 def academic_year_name(year_id):
-    """Получить название учебного года по ID"""
     year = AcademicYear.query.get(year_id)
     return year.name if year else '2026-2027'
 
@@ -1522,7 +1475,6 @@ def academic_year_name(year_id):
 
 @app.route('/teachers', methods=['GET', 'POST'])
 def teachers():
-    """Справочник учителей"""
     school = School.query.first()
     if not school:
         return redirect(url_for('setup'))
@@ -1545,7 +1497,6 @@ def teachers():
 
 @app.route('/teachers/delete/<int:teacher_id>', methods=['POST'])
 def teachers_delete(teacher_id):
-    """Удаление учителя"""
     teacher = Teacher.query.get_or_404(teacher_id)
     db.session.delete(teacher)
     db.session.commit()
@@ -1555,7 +1506,6 @@ def teachers_delete(teacher_id):
 
 @app.route('/psychologists', methods=['GET', 'POST'])
 def psychologists():
-    """Справочник психологов"""
     school = School.query.first()
     if not school:
         return redirect(url_for('setup'))
@@ -1579,7 +1529,6 @@ def psychologists():
 
 @app.route('/psychologists/delete/<int:psychologist_id>', methods=['POST'])
 def psychologists_delete(psychologist_id):
-    """Удаление психолога"""
     psychologist = Psychologist.query.get_or_404(psychologist_id)
     db.session.delete(psychologist)
     db.session.commit()

@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Приказ {{ order.order_number }}{% endblock %}
+
+{% block content %}
+<div class="page-header no-print">
+    <h1>📄 Приказ {{ order.order_number }}</h1>
+    <div class="flex gap-8">
+        <a href="{{ url_for('order_download', order_id=order.id) }}" class="btn btn-primary">📥 Скачать Word</a>
+        <button onclick="window.print()" class="btn btn-secondary">🖨 Печать / PDF</button>
+        <a href="{{ url_for('orders', year_id=order.academic_year_id) }}" class="btn btn-outline">← К списку</a>
+    </div>
+</div>
+
+<div class="card" id="order-content">
+    <div style="font-family: 'Times New Roman', serif; font-size: 12pt;">
+        <!-- Шапка -->
+        <div style="display: flex; justify-content: space-between; margin-bottom: 24px;">
+            <span>г. Санкт-Петербург</span>
+            <span>{{ format_date_ru(order.order_date) }}</span>
+        </div>
+
+        <!-- Заголовок -->
+        <h2 style="text-align: center; font-size: 14pt; font-weight: bold; margin: 16px 0;">
+            Приказ № {{ order.order_number }}
+        </h2>
+        <p style="text-align: center; margin: 8px 0;">(распоряжение)</p>
+        <p style="text-align: center; margin: 8px 0;">о зачислении на обучение</p>
+
+        <div style="margin-top: 24px; line-height: 1.6;">
+            <p>На основании заключенных договоров с родителями/законными представителями несовершеннолетнего (далее - Обучающийся)</p>
+
+            <p style="margin-top: 16px;"><strong>Приказываю:</strong></p>
+
+            <p style="margin-top: 12px;">
+                Зачислить с {{ format_date_ru(order.enrollment_date) }} на обучение
+                в подразделение №2 школы «АСПЕКТ» «2-я линия»
+                {{ class_to_age_group_accusative(students_data[0].student.class_obj.name) if students_data and students_data[0].student.class_obj else 'возрастную группу' }}:
+            </p>
+
+            <!-- Таблица -->
+            <table style="margin: 16px 0; width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #f5f5f5;">
+                        <th style="border: 1px solid #333; padding: 8px; text-align: center;">ФИО</th>
+                        <th style="border: 1px solid #333; padding: 8px; text-align: center;">№ договора</th>
+                        <th style="border: 1px solid #333; padding: 8px; text-align: center;">Дата договора</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in students_data %}
+                    <tr>
+                        <td style="border: 1px solid #333; padding: 8px;">{{ item.student.full_name }}</td>
+                        <td style="border: 1px solid #333; padding: 8px; text-align: center;">{{ item.contract.contract_number if item.contract else '—' }}</td>
+                        <td style="border: 1px solid #333; padding: 8px; text-align: center;">{{ format_date_ru(item.contract.sign_date) if item.contract and item.contract.sign_date else '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <p style="margin-top: 16px;">Обучение осуществлять по адресу: СПб, В.О., 2-я линия, д. 43, лит. В</p>
+
+            <div style="margin-top: 48px; display: flex; justify-content: flex-end;">
+                <p>Руководитель подразделения ____________________ {{ director }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Информация о приказе -->
+<div class="card no-print">
+    <h2>📋 Информация о приказе</h2>
+    <table>
+        <tr><th style="width: 200px;">Номер приказа:</th><td>{{ order.order_number }}</td></tr>
+        <tr><th>Дата приказа:</th><td>{{ format_date_ru(order.order_date) }}</td></tr>
+        <tr><th>Дата зачисления:</th><td>{{ format_date_ru(order.enrollment_date) }}</td></tr>
+        <tr><th>Учебный год:</th><td>{{ order.academic_year.name if order.academic_year else '—' }}</td></tr>
+        <tr><th>Количество учеников:</th><td>{{ students_data|length }}</td></tr>
+    </table>
+</div>
+{% endblock %}
