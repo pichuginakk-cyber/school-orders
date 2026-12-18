@@ -17,7 +17,7 @@
         <h2 style="border: none; font-size: 18pt; font-weight: bold;">
             Приказ № {{ order.order_number }}
         </h2>
-        <p style="margin: 8px 0;">от {{ order.order_date.strftime('%d.%m.%Y') }}</p>
+        <p style="margin: 8px 0;">от {{ order.order_date.strftime('%d.%m.%Y') if order.order_date else '' }}</p>
         <h3 style="font-size: 14pt; font-weight: bold; margin: 16px 0;">
             об отчислении обучающегося
         </h3>
@@ -29,7 +29,7 @@
         <p style="margin-top: 16px;"><strong>ПРИКАЗЫВАЮ:</strong></p>
 
         <p style="margin-top: 12px;">
-            1. Отчислить с {{ order.expulsion_date.strftime('%d.%m.%Y') }} с обучения из подразделения
+            1. Отчислить с {{ order.expulsion_date.strftime('%d.%m.%Y') if order.expulsion_date else '' }} с обучения из подразделения
             «2-ая линия» ЧУ ОО ЦО «АСПЕКТ» следующего Обучающегося:
         </p>
 
@@ -45,16 +45,32 @@
             <tbody>
                 <tr>
                     <td style="border: 1px solid #333; padding: 8px;">
-                        {{ contract.class_obj.name if contract and contract.class_obj else '—' }}
+                        {% if contract and contract.class_obj %}
+                            {{ contract.class_obj.name }}
+                        {% else %}
+                            —
+                        {% endif %}
                     </td>
                     <td style="border: 1px solid #333; padding: 8px;">
-                        {{ student.full_name if student else '—' }}
+                        {% if student %}
+                            {{ student.full_name }}
+                        {% else %}
+                            —
+                        {% endif %}
                     </td>
                     <td style="border: 1px solid #333; padding: 8px;">
-                        {{ contract.contract_number if contract else '—' }}
+                        {% if contract %}
+                            {{ contract.contract_number }}
+                        {% else %}
+                            —
+                        {% endif %}
                     </td>
                     <td style="border: 1px solid #333; padding: 8px;">
-                        {{ contract.sign_date.strftime('%d.%m.%Y') if contract and contract.sign_date else '—' }}
+                        {% if contract and contract.sign_date %}
+                            {{ contract.sign_date.strftime('%d.%m.%Y') }}
+                        {% else %}
+                            —
+                        {% endif %}
                     </td>
                 </tr>
             </tbody>
@@ -63,8 +79,8 @@
         {% if contract %}
         <p style="margin-top: 12px;">
             2. Расторгнуть договор об образовании №{{ contract.contract_number }}
-            от {{ contract.sign_date.strftime('%d.%m.%Y') }}
-            с {{ order.expulsion_date.strftime('%d.%m.%Y') }}.
+            от {{ contract.sign_date.strftime('%d.%m.%Y') if contract.sign_date else '' }}
+            с {{ order.expulsion_date.strftime('%d.%m.%Y') if order.expulsion_date else '' }}.
         </p>
         {% endif %}
 
@@ -78,8 +94,8 @@
     <h2>📋 Информация о приказе</h2>
     <table>
         <tr><th style="width: 200px;">Номер приказа:</th><td>{{ order.order_number }}</td></tr>
-        <tr><th>Дата приказа:</th><td>{{ order.order_date.strftime('%d.%m.%Y') }}</td></tr>
-        <tr><th>Дата отчисления:</th><td>{{ order.expulsion_date.strftime('%d.%m.%Y') }}</td></tr>
+        <tr><th>Дата приказа:</th><td>{{ order.order_date.strftime('%d.%m.%Y') if order.order_date else '—' }}</td></tr>
+        <tr><th>Дата отчисления:</th><td>{{ order.expulsion_date.strftime('%d.%m.%Y') if order.expulsion_date else '—' }}</td></tr>
         <tr><th>Тип:</th><td>Индивидуальный</td></tr>
         <tr>
             <th>Статус договора:</th>

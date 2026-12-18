@@ -58,7 +58,7 @@
             return;
         }
 
-        fetch(`/api/students-by-class/${classId}`)
+        fetch('/api/students-by-class/' + classId)
             .then(response => response.json())
             .then(data => {
                 studentSelect.innerHTML = '<option value="">— Выберите ученика —</option>';

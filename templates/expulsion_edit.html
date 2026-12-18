@@ -19,12 +19,12 @@
             <div class="form-group">
                 <label>Дата приказа</label>
                 <input type="date" name="order_date" class="form-control"
-                       value="{{ order.order_date.strftime('%Y-%m-%d') }}" required>
+                       value="{{ order.order_date.strftime('%Y-%m-%d') if order.order_date else '' }}" required>
             </div>
             <div class="form-group">
                 <label>Дата отчисления</label>
                 <input type="date" name="expulsion_date" class="form-control"
-                       value="{{ order.expulsion_date.strftime('%Y-%m-%d') }}" required>
+                       value="{{ order.expulsion_date.strftime('%Y-%m-%d') if order.expulsion_date else '' }}" required>
             </div>
         </div>
         <button type="submit" class="btn btn-primary">💾 Сохранить изменения</button>

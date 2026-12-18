@@ -31,8 +31,8 @@
             {% for order in individual_orders %}
             <tr>
                 <td><strong>{{ order.order_number }}</strong></td>
-                <td>{{ order.order_date.strftime('%d.%m.%Y') }}</td>
-                <td>{{ order.expulsion_date.strftime('%d.%m.%Y') }}</td>
+                <td>{{ order.order_date.strftime('%d.%m.%Y') if order.order_date else '—' }}</td>
+                <td>{{ order.expulsion_date.strftime('%d.%m.%Y') if order.expulsion_date else '—' }}</td>
                 <td>
                     {% if order.contract and order.contract.student %}
                         {{ order.contract.student.full_name }}
@@ -75,10 +75,16 @@
             {% for order in mass_orders %}
             <tr>
                 <td><strong>{{ order.order_number }}</strong> <span class="badge badge-mass">массовый</span></td>
-                <td>{{ order.order_date.strftime('%d.%m.%Y') }}</td>
-                <td>{{ order.expulsion_date.strftime('%d.%m.%Y') }}</td>
+                <td>{{ order.order_date.strftime('%d.%m.%Y') if order.order_date else '—' }}</td>
+                <td>{{ order.expulsion_date.strftime('%d.%m.%Y') if order.expulsion_date else '—' }}</td>
                 <td>{{ order.class_obj.name if order.class_obj else '—' }}</td>
-                <td>{{ order.student_ids.split(',')|length if order.student_ids else 0 }}</td>
+                <td>
+                    {% if order.student_ids %}
+                        {{ order.student_ids.split(',')|length }}
+                    {% else %}
+                        0
+                    {% endif %}
+                </td>
                 <td>
                     <a href="{{ url_for('expulsion_view_mass', order_id=order.id) }}" class="btn btn-outline btn-sm">👁 Просмотр</a>
                     <a href="{{ url_for('expulsion_download_word', order_id=order.id) }}" class="btn btn-primary btn-sm">📥 Word</a>
