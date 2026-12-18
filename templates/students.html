@@ -41,12 +41,12 @@
 <!-- Поиск и фильтр -->
 <div class="card">
     <div class="flex-between mb-16">
-        <h2 style="margin-bottom: 0; border: none; padding: 0;">📋 Список учеников ({{ students|length }})</h2>
+        <h2 style="margin-bottom: 0; border: none; padding: 0;">📋 Список учеников ({{ students_data|length }})</h2>
     </div>
 
-    <form method="GET" class="flex gap-16" style="margin-bottom: 24px;">
-        <div class="search-box" style="flex: 1; margin-bottom: 0;">
-            <input type="text" name="search" placeholder="Поиск по фамилии..." value="{{ search }}">
+    <form method="GET" class="flex gap-16" style="margin-bottom: 24px; flex-wrap: wrap;">
+        <div class="search-box" style="flex: 1; min-width: 250px; margin-bottom: 0;">
+            <input type="text" name="search" placeholder="🔍 Поиск по ФИО или классу (можно несколько слов)..." value="{{ search }}">
         </div>
         <select name="class_id" class="form-control" style="width: auto; min-width: 200px;" onchange="this.form.submit()">
             <option value="">Все классы</option>
@@ -62,7 +62,13 @@
         {% endif %}
     </form>
 
-    {% if students %}
+    {% if search %}
+    <p style="color: #666; font-size: 14px; margin-bottom: 16px;">
+        🔎 Результаты поиска по запросу: <strong>"{{ search }}"</strong> — найдено {{ students_data|length }} учеников
+    </p>
+    {% endif %}
+
+    {% if students_data %}
     <form method="POST" action="{{ url_for('students_delete') }}" id="delete-form">
         <table>
             <thead>
@@ -72,20 +78,34 @@
                     <th>Класс</th>
                     <th>Дата рождения</th>
                     <th>Контакты родителей</th>
+                    <th>Статус</th>
                     <th style="width: 150px;">Действия</th>
                 </tr>
             </thead>
             <tbody>
-                {% for student in students %}
-                <tr>
-                    <td><input type="checkbox" name="student_ids" value="{{ student.id }}"></td>
-                    <td><strong>{{ student.full_name }}</strong></td>
-                    <td>{{ student.class_obj.name if student.class_obj else '—' }}</td>
-                    <td>{{ student.birth_date.strftime('%d.%m.%Y') if student.birth_date else '—' }}</td>
-                    <td>{{ student.parent_contacts or '—' }}</td>
+                {% for item in students_data %}
+                <tr class="{{ 'row-expelled' if item.contract_status == 'отчислен' else '' }}">
+                    <td><input type="checkbox" name="student_ids" value="{{ item.student.id }}"></td>
+                    <td>
+                        <strong>{{ item.student.full_name }}</strong>
+                    </td>
+                    <td>{{ item.class_obj.name if item.class_obj else '—' }}</td>
+                    <td>{{ item.student.birth_date.strftime('%d.%m.%Y') if item.student.birth_date else '—' }}</td>
+                    <td>{{ item.student.parent_contacts or '—' }}</td>
+                    <td>
+                        {% if item.contract_status == 'отчислен' %}
+                            <span class="badge badge-expelled">Отчислен</span>
+                        {% elif item.contract_status == 'завершен' %}
+                            <span class="badge badge-completed">Завершён</span>
+                        {% elif item.contract_status == 'активный' %}
+                            <span class="badge badge-active">Активный</span>
+                        {% else %}
+                            <span class="badge" style="background: #f0f0f0; color: #666;">Нет договора</span>
+                        {% endif %}
+                    </td>
                     <td>
                         <div class="flex gap-8">
-                            <a href="{{ url_for('student_view', student_id=student.id) }}" class="btn btn-outline btn-sm">👁 Карточка</a>
+                            <a href="{{ url_for('student_view', student_id=item.student.id) }}" class="btn btn-outline btn-sm">👁 Карточка</a>
                         </div>
                     </td>
                 </tr>
@@ -103,10 +123,30 @@
     <div class="empty-state">
         <div class="icon">👦</div>
         <p>Ученики не найдены</p>
-        <p style="font-size: 13px;">Добавьте первого ученика через форму выше или импортируйте из Excel</p>
+        <p style="font-size: 13px;">
+            {% if search %}
+                Попробуйте изменить поисковый запрос или сбросить фильтры
+            {% else %}
+                Добавьте первого ученика через форму выше или импортируйте из Excel
+            {% endif %}
+        </p>
     </div>
     {% endif %}
 </div>
+
+<style>
+    .row-expelled {
+        background: #fef2f2 !important;
+        opacity: 0.75;
+    }
+    .row-expelled td {
+        color: #991b1b;
+    }
+    .row-expelled strong {
+        text-decoration: line-through;
+        text-decoration-color: #dc2626;
+    }
+</style>
 {% endblock %}
 
 {% block scripts %}

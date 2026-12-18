@@ -9,12 +9,19 @@
     </div>
 </div>
 
-<!-- Выбор учебного года -->
+<!-- Выбор учебного года и поиск -->
 <div class="card">
-    <div class="flex-between">
-        <h2 style="margin-bottom: 0; border: none; padding: 0;">📅 Учебный год</h2>
-        <form method="GET" class="flex gap-8">
-            <select name="year_id" class="form-control" style="width: auto;" onchange="this.form.submit()">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+        <div style="flex: 1; min-width: 300px;">
+            <h2 style="margin-bottom: 0; border: none; padding: 0;">📅 Учебный год</h2>
+            {% if academic_year %}
+            <p style="margin-top: 8px; color: #666; font-size: 14px;">
+                Период: <strong>{{ format_date_ru(academic_year.enrollment_date) if academic_year.enrollment_date else '01.09.2026' }}</strong> — <strong>{{ format_date_ru(academic_year.auto_create_until) if academic_year.auto_create_until else '31.08.2027' }}</strong>
+            </p>
+            {% endif %}
+        </div>
+        <form method="GET" class="flex gap-8" style="flex-wrap: wrap;">
+            <select name="year_id" class="form-control" style="width: auto; min-width: 180px;" onchange="this.form.submit()">
                 {% for year in academic_years %}
                     <option value="{{ year.id }}" {{ 'selected' if current_year_id == year.id else '' }}>
                         {{ year.name }}
@@ -23,20 +30,38 @@
             </select>
         </form>
     </div>
-    {% if academic_year %}
-    <p style="margin-top: 16px; color: #666; font-size: 14px;">
-        Дата зачисления по умолчанию: <strong>{{ format_date_ru(academic_year.enrollment_date) if academic_year.enrollment_date else 'не указана' }}</strong> |
-        Авто-создание приказов до: <strong>{{ format_date_ru(academic_year.auto_create_until) if academic_year.auto_create_until else 'не указана' }}</strong>
+</div>
+
+<!-- Поиск по приказам -->
+<div class="card" style="border-left: 4px solid #f39c12;">
+    <h2>🔍 Поиск приказов по содержимому</h2>
+    <p style="color: #666; margin-bottom: 16px; font-size: 14px;">
+        Введите фамилию, имя или отчество ученика — будут показаны только приказы, в которых он есть.
+        Можно ввести несколько слов (например: "Иванов 1Б").
+    </p>
+    <form method="GET" class="flex gap-8" style="flex-wrap: wrap;">
+        <input type="hidden" name="year_id" value="{{ current_year_id }}">
+        <div class="search-box" style="flex: 1; min-width: 250px; margin-bottom: 0;">
+            <input type="text" name="search" placeholder="🔍 Поиск по фамилии ученика в приказах..." value="{{ search }}">
+        </div>
+        <button type="submit" class="btn btn-secondary">Найти в приказах</button>
+        {% if search %}
+        <a href="{{ url_for('orders', year_id=current_year_id) }}" class="btn btn-outline">Сбросить поиск</a>
+        {% endif %}
+    </form>
+    {% if search %}
+    <p style="margin-top: 12px; color: #f39c12; font-size: 14px;">
+        🔎 Найдено приказов: <strong>{{ orders|length }}</strong> по запросу "{{ search }}"
     </p>
     {% endif %}
 </div>
 
-<!-- Форма создания нового приказа (ВВЕРХУ) -->
+<!-- Форма создания нового приказа -->
 <div class="card" style="border-left: 4px solid #3498db;">
     <h2>➕ Создать приказ вручную</h2>
     {% if available_students %}
     <p style="color: #666; margin-bottom: 16px; font-size: 14px;">
-        💡 Показаны только ученики, которые ещё не зачислены через приказы и имеют договор с датой в периоде {{ format_date_ru(academic_year.enrollment_date) if academic_year and academic_year.enrollment_date else '01.09.2026' }} — {{ format_date_ru(academic_year.auto_create_until) if academic_year and academic_year.auto_create_until else '31.08.2027' }}
+        💡 Показаны только ученики, которые ещё не зачислены через приказы и имеют договор с датой в периоде учебного года
     </p>
     <form method="POST">
         <input type="hidden" name="academic_year_id" value="{{ academic_year.id if academic_year else '' }}">
@@ -47,14 +72,12 @@
                 <input type="date" name="order_date" class="form-control"
                        value="{{ today }}"
                        required>
-                <small style="color: #666;">Дата, указанная в приказе</small>
             </div>
             <div class="form-group">
                 <label>Дата зачисления *</label>
                 <input type="date" name="enrollment_date" class="form-control"
                        value="{{ academic_year.enrollment_date.strftime('%Y-%m-%d') if academic_year and academic_year.enrollment_date else '' }}"
                        required>
-                <small style="color: #666;">По умолчанию: {{ format_date_ru(academic_year.enrollment_date) if academic_year and academic_year.enrollment_date else 'не указана' }}</small>
             </div>
         </div>
 
@@ -84,14 +107,13 @@
     <div class="empty-state">
         <div class="icon">✅</div>
         <p>Все ученики уже зачислены через приказы</p>
-        <p style="font-size: 13px; color: #666;">Нет учеников с активным договором в периоде {{ format_date_ru(academic_year.enrollment_date) if academic_year and academic_year.enrollment_date else '01.09.2026' }} — {{ format_date_ru(academic_year.auto_create_until) if academic_year and academic_year.auto_create_until else '31.08.2027' }}, которые ещё не зачислены</p>
     </div>
     {% endif %}
 </div>
 
 <!-- Список существующих приказов -->
 <div class="card">
-    <h2>📋 Созданные приказы</h2>
+    <h2>📋 Созданные приказы {{ '(' + orders|length|string + ' найдено)' if search else '' }}</h2>
     {% if orders %}
     <form method="POST" id="orders-form">
         <table>
@@ -102,6 +124,9 @@
                     <th>Дата приказа</th>
                     <th>Дата зачисления</th>
                     <th>Кол-во учеников</th>
+                    {% if search %}
+                    <th>Совпадения</th>
+                    {% endif %}
                     <th>Действия</th>
                 </tr>
             </thead>
@@ -113,13 +138,22 @@
                     <td>{{ order.order_date.strftime('%d.%m.%Y') }}</td>
                     <td>{{ order.enrollment_date.strftime('%d.%m.%Y') if order.enrollment_date else '—' }}</td>
                     <td>{{ order.student_ids.split(',')|length }}</td>
+                    {% if search %}
+                    <td>
+                        {% if order.id in matched_student_names %}
+                            {% for name in matched_student_names[order.id] %}
+                                <span style="display: inline-block; background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 4px; font-size: 12px; margin: 2px;">{{ name }}</span>
+                            {% endfor %}
+                        {% endif %}
+                    </td>
+                    {% endif %}
                     <td>
                         <div class="flex gap-8">
                             <a href="{{ url_for('order_view', order_id=order.id) }}" class="btn btn-outline btn-sm">👁 Просмотр</a>
                             <a href="{{ url_for('order_download', order_id=order.id) }}" class="btn btn-primary btn-sm">📥 Word</a>
                             <form method="POST" action="{{ url_for('order_delete', order_id=order.id) }}" style="display: inline;"
-                                  onsubmit="return confirm('Удалить приказ {{ order.order_number }}? Это действие нельзя отменить.')">
-                                <button type="submit" class="btn btn-danger btn-sm">🗑 Удалить</button>
+                                  onsubmit="return confirm('Удалить приказ {{ order.order_number }}?')">
+                                <button type="submit" class="btn btn-danger btn-sm">🗑</button>
                             </form>
                         </div>
                     </td>
@@ -129,7 +163,7 @@
         </table>
         <div class="mt-16">
             <button type="submit" name="action" value="delete" class="btn btn-danger btn-sm"
-                    onclick="return confirm('Удалить выбранные приказы? Это действие нельзя отменить.')">
+                    onclick="return confirm('Удалить выбранные приказы?')">
                 🗑 Удалить выбранные
             </button>
         </div>
@@ -137,7 +171,13 @@
     {% else %}
     <div class="empty-state">
         <div class="icon">📄</div>
-        <p>Приказы о зачислении ещё не созданы</p>
+        <p>
+            {% if search %}
+                Приказы по запросу "{{ search }}" не найдены
+            {% else %}
+                Приказы о зачислении ещё не созданы
+            {% endif %}
+        </p>
     </div>
     {% endif %}
 </div>
