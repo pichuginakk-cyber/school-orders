@@ -597,6 +597,89 @@ def student_view(student_id):
                            expulsion_orders=expulsion_orders)
 
 
+@app.route('/students/<int:student_id>/edit', methods=['GET', 'POST'])
+def student_edit(student_id):
+    """Редактирование данных ученика"""
+    school = School.query.first()
+    if not school:
+        return redirect(url_for('setup'))
+
+    student = Student.query.get_or_404(student_id)
+    classes = Class.query.filter_by(school_id=school.id).order_by(Class.name).all()
+
+    if request.method == 'POST':
+        full_name = request.form.get('full_name', '').strip()
+        class_name = request.form.get('class_name', '').strip()
+        birth_date_str = request.form.get('birth_date', '').strip()
+        parent_contacts = request.form.get('parent_contacts', '').strip()
+
+        if not full_name or not class_name:
+            flash('Укажите ФИО и класс', 'error')
+            return redirect(url_for('student_edit', student_id=student.id))
+
+        # Получаем или создаём класс
+        cls = get_or_create_class(school.id, class_name)
+        birth_date = parse_date(birth_date_str)
+
+        # Проверяем, изменился ли класс - если да, обновляем и договор
+        class_changed = student.class_id != cls.id
+
+        student.full_name = full_name
+        student.class_id = cls.id
+        student.birth_date = birth_date
+        student.parent_contacts = parent_contacts or None
+
+        # Если класс изменился - обновляем класс в договоре и пересчитываем номер
+        if class_changed:
+            contract = Contract.query.filter_by(student_id=student.id).first()
+            if contract:
+                contract.class_id = cls.id
+                # Номер договора пересчитается автоматически при следующем обновлении
+
+        db.session.commit()
+
+        flash(f'Данные ученика {full_name} обновлены', 'success')
+        return redirect(url_for('student_view', student_id=student.id))
+
+    return render_template('student_edit.html',
+                           student=student,
+                           classes=classes)
+
+
+@app.route('/students/<int:student_id>/delete', methods=['POST'])
+def student_delete(student_id):
+    """Удаление одного ученика"""
+    school = School.query.first()
+    if not school:
+        return redirect(url_for('setup'))
+
+    student = Student.query.get_or_404(student_id)
+    student_name = student.full_name
+
+    # Проверяем, есть ли ученик в приказах
+    in_orders = False
+    all_orders = Order.query.filter_by(school_id=school.id).all()
+    for order in all_orders:
+        if order.student_ids:
+            ids = [int(x.strip()) for x in order.student_ids.split(',') if x.strip()]
+            if student.id in ids:
+                in_orders = True
+                break
+
+    if in_orders:
+        flash(f'Нельзя удалить ученика {student_name}: он уже зачислен через приказы. Сначала удалите соответствующие приказы.', 'error')
+        return redirect(url_for('student_view', student_id=student.id))
+
+    # Удаляем связанные записи
+    Contract.query.filter_by(student_id=student.id).delete()
+    StudentSubgroup.query.filter_by(student_id=student.id).delete()
+    db.session.delete(student)
+    db.session.commit()
+
+    flash(f'Ученик {student_name} удалён', 'success')
+    return redirect(url_for('students'))
+
+
 @app.route('/students/add', methods=['POST'])
 def students_add():
     school = School.query.first()
@@ -636,17 +719,45 @@ def students_delete():
         flash('Не выбраны ученики для удаления', 'error')
         return redirect(url_for('students'))
 
-    count = 0
+    school = School.query.first()
+    if not school:
+        return redirect(url_for('setup'))
+
+    # Проверяем, какие ученики можно удалить
+    deleted_count = 0
+    skipped_names = []
+
     for sid in ids:
         student = Student.query.get(int(sid))
-        if student:
-            Contract.query.filter_by(student_id=student.id).delete()
-            StudentSubgroup.query.filter_by(student_id=student.id).delete()
-            db.session.delete(student)
-            count += 1
+        if not student:
+            continue
+
+        # Проверяем, есть ли ученик в приказах
+        in_orders = False
+        all_orders = Order.query.filter_by(school_id=school.id).all()
+        for order in all_orders:
+            if order.student_ids:
+                order_ids = [int(x.strip()) for x in order.student_ids.split(',') if x.strip()]
+                if student.id in order_ids:
+                    in_orders = True
+                    break
+
+        if in_orders:
+            skipped_names.append(student.full_name)
+            continue
+
+        Contract.query.filter_by(student_id=student.id).delete()
+        StudentSubgroup.query.filter_by(student_id=student.id).delete()
+        db.session.delete(student)
+        deleted_count += 1
 
     db.session.commit()
-    flash(f'Удалено учеников: {count}', 'success')
+
+    if deleted_count > 0:
+        flash(f'Удалено учеников: {deleted_count}', 'success')
+    if skipped_names:
+        flash(f'Не удалены (есть в приказах): {", ".join(skipped_names)}', 'error')
+
     return redirect(url_for('students'))
 
 

@@ -79,7 +79,7 @@
                     <th>Дата рождения</th>
                     <th>Контакты родителей</th>
                     <th>Статус</th>
-                    <th style="width: 150px;">Действия</th>
+                    <th style="width: 220px;">Действия</th>
                 </tr>
             </thead>
             <tbody>
@@ -104,8 +104,13 @@
                         {% endif %}
                     </td>
                     <td>
-                        <div class="flex gap-8">
-                            <a href="{{ url_for('student_view', student_id=item.student.id) }}" class="btn btn-outline btn-sm">👁 Карточка</a>
+                        <div class="flex gap-8" style="flex-wrap: wrap;">
+                            <a href="{{ url_for('student_view', student_id=item.student.id) }}" class="btn btn-outline btn-sm" title="Карточка">👁</a>
+                            <a href="{{ url_for('student_edit', student_id=item.student.id) }}" class="btn btn-primary btn-sm" title="Редактировать">✏️</a>
+                            <form method="POST" action="{{ url_for('student_delete', student_id=item.student.id) }}" style="display: inline;"
+                                  onsubmit="return confirm('Удалить ученика {{ item.student.full_name }}? Это действие нельзя отменить.')">
+                                <button type="submit" class="btn btn-danger btn-sm" title="Удалить">🗑</button>
+                            </form>
                         </div>
                     </td>
                 </tr>
@@ -114,7 +119,7 @@
         </table>
         <div class="mt-16">
             <button type="submit" class="btn btn-danger btn-sm"
-                    onclick="return confirm('Удалить выбранных учеников?')">
+                    onclick="return confirm('Удалить выбранных учеников? Ученики, которые уже зачислены через приказы, не будут удалены.')">
                 🗑 Удалить выбранных
             </button>
         </div>

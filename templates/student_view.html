@@ -5,6 +5,11 @@
 <div class="page-header no-print">
     <h1>👤 {{ student.full_name }}</h1>
     <div class="flex gap-8">
+        <a href="{{ url_for('student_edit', student_id=student.id) }}" class="btn btn-primary">✏️ Редактировать</a>
+        <form method="POST" action="{{ url_for('student_delete', student_id=student.id) }}" style="display: inline;"
+              onsubmit="return confirm('Удалить ученика {{ student.full_name }}? Это действие нельзя отменить.')">
+            <button type="submit" class="btn btn-danger">🗑 Удалить</button>
+        </form>
         <button onclick="window.print()" class="btn btn-secondary">🖨 Печать / PDF</button>
         <a href="{{ url_for('students') }}" class="btn btn-outline">← К списку</a>
     </div>

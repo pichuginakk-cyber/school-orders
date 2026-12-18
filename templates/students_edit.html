@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Редактирование: {{ student.full_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>✏️ Редактирование ученика</h1>
+    <a href="{{ url_for('student_view', student_id=student.id) }}" class="btn btn-outline">← К карточке</a>
+</div>
+
+<div class="card">
+    <h2>Изменение данных ученика</h2>
+    <p style="color: #666; margin-bottom: 20px;">
+        Редактирование данных ученика <strong>{{ student.full_name }}</strong>.
+        При изменении класса номер договора будет пересчитан автоматически.
+    </p>
+
+    <form method="POST">
+        <div class="grid" style="grid-template-columns: 2fr 1fr 1fr 2fr;">
+            <div class="form-group">
+                <label>ФИО ученика *</label>
+                <input type="text" name="full_name" class="form-control"
+                       value="{{ student.full_name }}" required>
+            </div>
+            <div class="form-group">
+                <label>Класс / возрастная группа *</label>
+                <input type="text" name="class_name" class="form-control"
+                       value="{{ student.class_obj.name if student.class_obj else '' }}"
+                       list="classes-list" required>
+                <datalist id="classes-list">
+                    {% for cls in classes %}
+                        <option value="{{ cls.name }}">
+                    {% endfor %}
+                </datalist>
+                <small style="color: #666;">Текущий: {{ student.class_obj.name if student.class_obj else '—' }}</small>
+            </div>
+            <div class="form-group">
+                <label>Дата рождения</label>
+                <input type="date" name="birth_date" class="form-control"
+                       value="{{ student.birth_date.strftime('%Y-%m-%d') if student.birth_date else '' }}">
+            </div>
+            <div class="form-group">
+                <label>Контакты родителей</label>
+                <input type="text" name="parent_contacts" class="form-control"
+                       value="{{ student.parent_contacts or '' }}"
+                       placeholder="Телефон, email">
+            </div>
+        </div>
+
+        <div class="flex gap-8 mt-16">
+            <button type="submit" class="btn btn-primary">💾 Сохранить изменения</button>
+            <a href="{{ url_for('student_view', student_id=student.id) }}" class="btn btn-outline">Отмена</a>
+        </div>
+    </form>
+</div>
+
+{% if contract %}
+<div class="card">
+    <h2>📄 Текущий договор</h2>
+    <table>
+        <tr><th style="width: 200px;">Номер договора:</th><td><strong>{{ contract.contract_number }}</strong></td></tr>
+        <tr><th>Дата договора:</th><td>{{ contract.sign_date.strftime('%d.%m.%Y') if contract.sign_date else '—' }}</td></tr>
+        <tr>
+            <th>Статус:</th>
+            <td>
+                {% if contract.status == 'активный' %}
+                    <span class="badge badge-active">{{ contract.status }}</span>
+                {% elif contract.status == 'отчислен' %}
+                    <span class="badge badge-expelled">{{ contract.status }}</span>
+                {% elif contract.status == 'завершен' %}
+                    <span class="badge badge-completed">{{ contract.status }}</span>
+                {% else %}
+                    {{ contract.status }}
+                {% endif %}
+            </td>
+        </tr>
+    </table>
+    <p style="margin-top: 12px; color: #666; font-size: 14px;">
+        ⚠️ При изменении класса номер договора будет автоматически пересчитан при следующем обновлении.
+    </p>
+</div>
+{% endif %}
+{% endblock %}
