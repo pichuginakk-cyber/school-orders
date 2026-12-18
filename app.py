@@ -236,12 +236,14 @@ def ensure_schema():
 # ============================================================
 
 def generate_contract_number(full_name, class_name, school_number):
+    """Генерирует номер договора: ААА/1Б/32"""
     words = full_name.strip().split()
     initials = ''.join([word[0].upper() for word in words if word])
     return f'{initials}/{class_name}/{school_number}'
 
 
 def update_all_contract_numbers():
+    """Автоматическое обновление номеров договоров"""
     school = School.query.first()
     if not school:
         return
@@ -268,6 +270,7 @@ def update_all_contract_numbers():
 
 
 def class_to_age_group(class_name):
+    """1Б -> 1-я возрастная группа"""
     if not class_name:
         return 'возрастную группу'
     if 'возрастн' in class_name.lower():
@@ -280,6 +283,7 @@ def class_to_age_group(class_name):
 
 
 def class_to_age_group_accusative(class_name):
+    """1Б -> 1-ю возрастную группу"""
     if not class_name:
         return 'возрастную группу'
     if 'возрастн' in class_name.lower():
@@ -292,6 +296,7 @@ def class_to_age_group_accusative(class_name):
 
 
 def renumber_enrollment_orders(school_id, academic_year_id):
+    """Перенумерация приказов о зачислении в хронологическом порядке"""
     academic_year = AcademicYear.query.get(academic_year_id)
     if not academic_year:
         return
@@ -394,30 +399,6 @@ def get_next_expulsion_number(school_id, academic_year_id):
 def academic_year_name(year_id):
     year = AcademicYear.query.get(year_id)
     return year.name if year else '2026-2027'
-
-
-def smart_search_filter(query, search_text, student_column, class_column=None):
-    """
-    Умный поиск: разбивает текст на слова и ищет по каждому.
-    Поддерживает поиск по фамилии, имени, отчеству отдельно.
-    """
-    if not search_text:
-        return query
-
-    words = search_text.strip().split()
-    for word in words:
-        pattern = f'%{word}%'
-        if class_column is not None:
-            query = query.filter(
-                db.or_(
-                    student_column.ilike(pattern),
-                    class_column.ilike(pattern)
-                )
-            )
-        else:
-            query = query.filter(student_column.ilike(pattern))
-
-    return query
 
 
 # ============================================================
@@ -542,18 +523,15 @@ def students():
 
     classes = Class.query.filter_by(school_id=school.id).order_by(Class.name).all()
 
-    # Запрос с JOIN для получения статуса договора
     query = db.session.query(Student, Class, Contract).outerjoin(
         Class, Student.class_id == Class.id
     ).outerjoin(
         Contract, Student.id == Contract.student_id
     ).filter(Student.school_id == school.id)
 
-    # Фильтр по классу
     if class_id:
         query = query.filter(Student.class_id == class_id)
 
-    # Умный поиск по ФИО и классу
     if search:
         words = search.split()
         for word in words:
@@ -569,7 +547,6 @@ def students():
 
     results = query.all()
 
-    # Собираем список с информацией о статусе
     students_data = []
     for student, cls, contract in results:
         students_data.append({
@@ -850,9 +827,9 @@ def orders():
     all_orders_list = Order.query.filter_by(school_id=school.id, academic_year_id=academic_year_id) \
         .order_by(Order.order_date, Order.id).all() if academic_year_id else []
 
-    # Поиск по содержимому приказов (по фамилии ученика)
+    # Поиск по содержимому приказов
     orders_list = all_orders_list
-    matched_student_names = {}  # {order_id: [имена совпавших учеников]}
+    matched_student_names = {}
 
     if search:
         search_words = search.strip().split()
@@ -868,7 +845,6 @@ def orders():
             for sid in order_student_ids:
                 student = Student.query.get(sid)
                 if student:
-                    # Проверяем совпадение по всем словам поиска
                     full_name_lower = student.full_name.lower()
                     if all(word.lower() in full_name_lower for word in search_words):
                         matched_names.append(student.full_name)
@@ -879,7 +855,7 @@ def orders():
 
         orders_list = filtered_orders
 
-    # Собираем ID всех учеников, уже зачисленных через приказы
+    # Собираем ID всех зачисленных учеников
     enrolled_student_ids = set()
     all_orders_for_check = Order.query.filter_by(school_id=school.id).all()
     for order in all_orders_for_check:
@@ -888,27 +864,29 @@ def orders():
                 if sid.strip():
                     enrolled_student_ids.add(int(sid.strip()))
 
-    # Определяем период учебного года
-    period_start = academic_year.enrollment_date if academic_year and academic_year.enrollment_date else date(2026, 9, 1)
-    period_end = academic_year.auto_create_until if academic_year and academic_year.auto_create_until else date(2027, 8, 31)
-
-    # Находим учеников для зачисления
-    available_query = db.session.query(Student, Class, Contract).join(
+    # LEFT JOIN - показываем ВСЕХ незачисленных учеников
+    available_query = db.session.query(Student, Class).outerjoin(
         Class, Student.class_id == Class.id
-    ).join(
-        Contract, Student.id == Contract.student_id
     ).filter(
-        Student.school_id == school.id,
-        Contract.status == 'активный',
-        Contract.sign_date >= period_start,
-        Contract.sign_date <= period_end
+        Student.school_id == school.id
     )
 
     if enrolled_student_ids:
         available_query = available_query.filter(~Student.id.in_(enrolled_student_ids))
 
     available_query = available_query.order_by(Class.name, Student.full_name)
-    available_students = [s for s, c, co in available_query.all()]
+    available_results = available_query.all()
+
+    available_students = []
+    for student, cls in available_results:
+        contract = Contract.query.filter_by(student_id=student.id).first()
+        available_students.append({
+            'student': student,
+            'class_obj': cls,
+            'contract': contract,
+            'has_contract': contract is not None,
+            'contract_status': contract.status if contract else None
+        })
 
     classes = Class.query.filter_by(school_id=school.id).order_by(Class.name).all()
     academic_years = AcademicYear.query.order_by(AcademicYear.name.desc()).all()
@@ -922,7 +900,9 @@ def orders():
                            academic_years=academic_years,
                            current_year_id=academic_year_id,
                            today=date.today().strftime('%Y-%m-%d'),
-                           search=search)
+                           search=search,
+                           enrolled_count=len(enrolled_student_ids),
+                           total_students=Student.query.filter_by(school_id=school.id).count())
 
 
 @app.route('/orders/<int:order_id>/view')

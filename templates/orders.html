@@ -37,7 +37,6 @@
     <h2>🔍 Поиск приказов по содержимому</h2>
     <p style="color: #666; margin-bottom: 16px; font-size: 14px;">
         Введите фамилию, имя или отчество ученика — будут показаны только приказы, в которых он есть.
-        Можно ввести несколько слов (например: "Иванов 1Б").
     </p>
     <form method="GET" class="flex gap-8" style="flex-wrap: wrap;">
         <input type="hidden" name="year_id" value="{{ current_year_id }}">
@@ -56,12 +55,31 @@
     {% endif %}
 </div>
 
+<!-- Статистика -->
+<div class="card" style="background: #f8f9fa;">
+    <div style="display: flex; gap: 24px; flex-wrap: wrap;">
+        <div>
+            <strong style="color: #666; font-size: 12px;">ВСЕГО УЧЕНИКОВ</strong>
+            <div style="font-size: 24px; font-weight: 700; color: #1a1a1a;">{{ total_students }}</div>
+        </div>
+        <div>
+            <strong style="color: #666; font-size: 12px;">ЗАЧИСЛЕНО</strong>
+            <div style="font-size: 24px; font-weight: 700; color: #27ae60;">{{ enrolled_count }}</div>
+        </div>
+        <div>
+            <strong style="color: #666; font-size: 12px;">ДОСТУПНО ДЛЯ ЗАЧИСЛЕНИЯ</strong>
+            <div style="font-size: 24px; font-weight: 700; color: #3498db;">{{ available_students|length }}</div>
+        </div>
+    </div>
+</div>
+
 <!-- Форма создания нового приказа -->
 <div class="card" style="border-left: 4px solid #3498db;">
     <h2>➕ Создать приказ вручную</h2>
     {% if available_students %}
     <p style="color: #666; margin-bottom: 16px; font-size: 14px;">
-        💡 Показаны только ученики, которые ещё не зачислены через приказы и имеют договор с датой в периоде учебного года
+        💡 Показаны все ученики, которые ещё не зачислены через приказы. 
+        Ученики без договора выделены жёлтым — для них договор будет создан автоматически.
     </p>
     <form method="POST">
         <input type="hidden" name="academic_year_id" value="{{ academic_year.id if academic_year else '' }}">
@@ -85,17 +103,22 @@
             <label>Выберите учеников для зачисления * ({{ available_students|length }} доступно)</label>
             <div style="max-height: 400px; overflow-y: auto; border: 1px solid #e5e5e5; border-radius: 8px; padding: 8px;">
                 {% set current_class = None %}
-                {% for student in available_students %}
-                    {% if student.class_obj and student.class_obj != current_class %}
-                        {% set current_class = student.class_obj %}
+                {% for item in available_students %}
+                    {% if item.class_obj and item.class_obj != current_class %}
+                        {% set current_class = item.class_obj %}
                         <div style="background: #f9f9f9; padding: 8px 12px; margin: 4px 0; font-weight: 600; font-size: 13px; border-radius: 6px; color: #666;">
-                            📚 {{ student.class_obj.name }}
+                            📚 {{ item.class_obj.name }}
                         </div>
                     {% endif %}
-                    <label class="student-checkbox">
-                        <input type="checkbox" name="student_ids" value="{{ student.id }}">
-                        <span>{{ student.full_name }}</span>
-                        <span class="class-badge">{{ student.class_obj.name if student.class_obj else '' }}</span>
+                    <label class="student-checkbox" style="{{ 'background: #fffbeb;' if not item.has_contract else '' }}">
+                        <input type="checkbox" name="student_ids" value="{{ item.student.id }}">
+                        <span>{{ item.student.full_name }}</span>
+                        <span class="class-badge">{{ item.class_obj.name if item.class_obj else '' }}</span>
+                        {% if not item.has_contract %}
+                            <span style="background: #fbbf24; color: #92400e; padding: 2px 8px; border-radius: 4px; font-size: 11px; margin-left: 8px;">Нет договора</span>
+                        {% elif item.contract_status != 'активный' %}
+                            <span style="background: #fca5a5; color: #991b1b; padding: 2px 8px; border-radius: 4px; font-size: 11px; margin-left: 8px;">{{ item.contract_status }}</span>
+                        {% endif %}
                     </label>
                 {% endfor %}
             </div>
@@ -107,6 +130,9 @@
     <div class="empty-state">
         <div class="icon">✅</div>
         <p>Все ученики уже зачислены через приказы</p>
+        <p style="font-size: 13px; color: #666;">
+            Всего учеников: {{ total_students }}, зачислено: {{ enrolled_count }}
+        </p>
     </div>
     {% endif %}
 </div>
