@@ -19,7 +19,7 @@
             <div class="form-group">
                 <label>ФИО ученика *</label>
                 <input type="text" name="full_name" class="form-control"
-                       value="{{ student.full_name }}" required>
+                       value="{{ student.full_name or '' }}" required>
             </div>
             <div class="form-group">
                 <label>Класс / возрастная группа *</label>
@@ -31,7 +31,6 @@
                         <option value="{{ cls.name }}">
                     {% endfor %}
                 </datalist>
-                <small style="color: #666;">Текущий: {{ student.class_obj.name if student.class_obj else '—' }}</small>
             </div>
             <div class="form-group">
                 <label>Дата рождения</label>
@@ -75,7 +74,7 @@
         </tr>
     </table>
     <p style="margin-top: 12px; color: #666; font-size: 14px;">
-        ⚠️ При изменении класса номер договора будет автоматически пересчитан при следующем обновлении.
+        ⚠️ При изменении класса номер договора будет автоматически пересчитан.
     </p>
 </div>
 {% endif %}

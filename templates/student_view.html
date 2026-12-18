@@ -63,9 +63,10 @@
 </div>
 {% endif %}
 
-<!-- Приказы о зачислении -->
-<div class="card">
+<!-- Управление приказами о зачислении -->
+<div class="card" style="border-left: 4px solid #3498db;">
     <h2>📥 Приказы о зачислении ({{ enrollment_orders|length }})</h2>
+
     {% if enrollment_orders %}
     <table>
         <thead>
@@ -86,6 +87,10 @@
                     <div class="flex gap-8">
                         <a href="{{ url_for('order_view', order_id=order.id) }}" class="btn btn-outline btn-sm">👁 Просмотр</a>
                         <a href="{{ url_for('order_download', order_id=order.id) }}" class="btn btn-primary btn-sm">📥 Word</a>
+                        <form method="POST" action="{{ url_for('student_remove_from_order', student_id=student.id, order_id=order.id) }}" style="display: inline;"
+                              onsubmit="return confirm('Удалить ученика из приказа {{ order.order_number }}?')">
+                            <button type="submit" class="btn btn-danger btn-sm">🗑 Убрать из приказа</button>
+                        </form>
                     </div>
                 </td>
             </tr>
@@ -94,9 +99,38 @@
     </table>
     {% else %}
     <div class="empty-state" style="padding: 24px;">
-        <p>Приказы о зачислении отсутствуют</p>
+        <p>Ученик ещё не зачислен через приказы</p>
     </div>
     {% endif %}
+
+    <!-- Добавить в существующий приказ -->
+    <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid #eee;">
+        <h3 style="font-size: 16px; margin-bottom: 12px;">➕ Добавить ученика в существующий приказ</h3>
+        <form method="POST" action="{{ url_for('student_add_to_order', student_id=student.id) }}" class="flex gap-8" style="flex-wrap: wrap;">
+            <select name="order_id" class="form-control" style="flex: 1; min-width: 250px;" required>
+                <option value="">— Выберите приказ —</option>
+                {% for order in all_enrollment_orders %}
+                    <option value="{{ order.id }}">{{ order.order_number }} от {{ order.order_date.strftime('%d.%m.%Y') if order.order_date else '' }} ({{ order.student_ids.split(',')|length }} учеников)</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Добавить в приказ</button>
+        </form>
+    </div>
+
+    <!-- Создать новый приказ -->
+    <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid #eee;">
+        <h3 style="font-size: 16px; margin-bottom: 12px;">📄 Создать новый приказ для ученика</h3>
+        <form method="POST" action="{{ url_for('student_create_order', student_id=student.id) }}" class="flex gap-8" style="flex-wrap: wrap;">
+            <input type="date" name="order_date" class="form-control" style="width: auto;" value="{{ today }}" required title="Дата приказа">
+            <input type="date" name="enrollment_date" class="form-control" style="width: auto;" value="2026-09-01" required title="Дата зачисления">
+            <select name="academic_year_id" class="form-control" style="width: auto;">
+                {% for year in academic_years %}
+                    <option value="{{ year.id }}" {{ 'selected' if year.name == '2026-2027' else '' }}>{{ year.name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Создать приказ</button>
+        </form>
+    </div>
 </div>
 
 <!-- Приказы об отчислении -->
@@ -147,7 +181,7 @@
     {% endif %}
 </div>
 
-<!-- История изменений статуса -->
+<!-- Хронология -->
 <div class="card">
     <h2>📊 Хронология</h2>
     {% set all_events = [] %}
@@ -157,7 +191,7 @@
     {% for order in expulsion_orders %}
         {% if all_events.append({'type': 'Отчисление', 'date': order.order_date, 'number': order.order_number, 'detail': ('Массовое отчисление' if order.is_mass else 'Индивидуальное отчисление') + ' с ' + (order.expulsion_date.strftime('%d.%m.%Y') if order.expulsion_date else '')}) %}{% endif %}
     {% endfor %}
-    
+
     {% if all_events|length > 0 %}
         {% set sorted_events = all_events|sort(attribute='date') %}
         <table>

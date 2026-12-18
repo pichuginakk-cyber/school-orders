@@ -590,11 +590,15 @@ def student_view(student_id):
             if student.id in ids:
                 expulsion_orders.append(order)
 
+    # Все приказы для добавления ученика
+    all_enrollment_orders = Order.query.filter_by(school_id=school.id).order_by(Order.order_date.desc()).all()
+
     return render_template('student_view.html',
                            student=student,
                            contract=contract,
                            enrollment_orders=enrollment_orders,
-                           expulsion_orders=expulsion_orders)
+                           expulsion_orders=expulsion_orders,
+                           all_enrollment_orders=all_enrollment_orders)
 
 
 @app.route('/students/<int:student_id>/edit', methods=['GET', 'POST'])
@@ -621,7 +625,7 @@ def student_edit(student_id):
         cls = get_or_create_class(school.id, class_name)
         birth_date = parse_date(birth_date_str)
 
-        # Проверяем, изменился ли класс - если да, обновляем и договор
+        # Проверяем, изменился ли класс
         class_changed = student.class_id != cls.id
 
         student.full_name = full_name
@@ -629,14 +633,16 @@ def student_edit(student_id):
         student.birth_date = birth_date
         student.parent_contacts = parent_contacts or None
 
-        # Если класс изменился - обновляем класс в договоре и пересчитываем номер
+        # Если класс изменился - обновляем класс в договоре
         if class_changed:
             contract = Contract.query.filter_by(student_id=student.id).first()
             if contract:
                 contract.class_id = cls.id
-                # Номер договора пересчитается автоматически при следующем обновлении
 
         db.session.commit()
+
+        # Обновляем номера договоров
+        update_all_contract_numbers()
 
         flash(f'Данные ученика {full_name} обновлены', 'success')
         return redirect(url_for('student_view', student_id=student.id))
@@ -678,6 +684,175 @@ def student_delete(student_id):
 
     flash(f'Ученик {student_name} удалён', 'success')
     return redirect(url_for('students'))
+
+
+# ============================================================
+# ============= УПРАВЛЕНИЕ ПРИКАЗАМИ ИЗ КАРТОЧКИ УЧЕНИКА ====
+# ============================================================
+
+@app.route('/students/<int:student_id>/add-to-order', methods=['POST'])
+def student_add_to_order(student_id):
+    """Добавить ученика в существующий приказ о зачислении"""
+    school = School.query.first()
+    if not school:
+        return redirect(url_for('setup'))
+
+    student = Student.query.get_or_404(student_id)
+    order_id = request.form.get('order_id', type=int)
+
+    if not order_id:
+        flash('Выберите приказ', 'error')
+        return redirect(url_for('student_view', student_id=student.id))
+
+    order = Order.query.get(order_id)
+    if not order:
+        flash('Приказ не найден', 'error')
+        return redirect(url_for('student_view', student_id=student.id))
+
+    # Проверяем, есть ли уже ученик в приказе
+    current_ids = [int(x.strip()) for x in order.student_ids.split(',') if x.strip()] if order.student_ids else []
+    if student.id in current_ids:
+        flash('Ученик уже есть в этом приказе', 'error')
+        return redirect(url_for('student_view', student_id=student.id))
+
+    # Добавляем ученика
+    current_ids.append(student.id)
+    order.student_ids = ','.join(str(x) for x in current_ids)
+
+    # Создаём договор, если нет
+    contract = Contract.query.filter_by(student_id=student.id).first()
+    if not contract:
+        contract_number = generate_contract_number(
+            student.full_name,
+            student.class_obj.name if student.class_obj else '',
+            school.school_number or SCHOOL_NUMBER
+        )
+        contract = Contract(
+            student_id=student.id,
+            class_id=student.class_id,
+            contract_number=contract_number,
+            sign_date=order.order_date,
+            status='активный'
+        )
+        db.session.add(contract)
+
+    db.session.commit()
+
+    # Перенумерация
+    renumber_enrollment_orders(school.id, order.academic_year_id)
+
+    flash(f'Ученик {student.full_name} добавлен в приказ {order.order_number}', 'success')
+    return redirect(url_for('student_view', student_id=student.id))
+
+
+@app.route('/students/<int:student_id>/remove-from-order/<int:order_id>', methods=['POST'])
+def student_remove_from_order(student_id, order_id):
+    """Удалить ученика из приказа о зачислении"""
+    school = School.query.first()
+    if not school:
+        return redirect(url_for('setup'))
+
+    student = Student.query.get_or_404(student_id)
+    order = Order.query.get_or_404(order_id)
+
+    # Удаляем ученика из списка
+    current_ids = [int(x.strip()) for x in order.student_ids.split(',') if x.strip()] if order.student_ids else []
+    if student.id in current_ids:
+        current_ids.remove(student.id)
+
+    if not current_ids:
+        # Если приказ стал пустым - удаляем его
+        db.session.delete(order)
+        flash(f'Приказ {order.order_number} удалён (стал пустым)', 'success')
+    else:
+        order.student_ids = ','.join(str(x) for x in current_ids)
+        flash(f'Ученик {student.full_name} удалён из приказа {order.order_number}', 'success')
+
+    db.session.commit()
+
+    # Перенумерация
+    if order.academic_year_id:
+        renumber_enrollment_orders(school.id, order.academic_year_id)
+
+    return redirect(url_for('student_view', student_id=student.id))
+
+
+@app.route('/students/<int:student_id>/create-order', methods=['POST'])
+def student_create_order(student_id):
+    """Создать новый приказ о зачислении для одного ученика"""
+    school = School.query.first()
+    if not school:
+        return redirect(url_for('setup'))
+
+    student = Student.query.get_or_404(student_id)
+
+    order_date_str = request.form.get('order_date', '').strip()
+    enrollment_date_str = request.form.get('enrollment_date', '').strip()
+    academic_year_id = request.form.get('academic_year_id', type=int)
+
+    if not order_date_str or not enrollment_date_str:
+        flash('Укажите даты', 'error')
+        return redirect(url_for('student_view', student_id=student.id))
+
+    order_date = parse_date(order_date_str)
+    enrollment_date = parse_date(enrollment_date_str)
+
+    if not order_date or not enrollment_date:
+        flash('Неверный формат даты', 'error')
+        return redirect(url_for('student_view', student_id=student.id))
+
+    if not academic_year_id:
+        academic_year = get_default_academic_year()
+        academic_year_id = academic_year.id if academic_year else None
+
+    # Создаём приказ
+    order = Order(
+        school_id=school.id,
+        academic_year_id=academic_year_id,
+        order_number='',
+        order_date=order_date,
+        student_ids=str(student.id),
+        enrollment_date=enrollment_date
+    )
+    db.session.add(order)
+
+    # Создаём договор, если нет
+    contract = Contract.query.filter_by(student_id=student.id).first()
+    if not contract:
+        contract_number = generate_contract_number(
+            student.full_name,
+            student.class_obj.name if student.class_obj else '',
+            school.school_number or SCHOOL_NUMBER
+        )
+        contract = Contract(
+            student_id=student.id,
+            class_id=student.class_id,
+            contract_number=contract_number,
+            sign_date=order_date,
+            status='активный'
+        )
+        db.session.add(contract)
+
+    db.session.commit()
+
+    # Перенумерация
+    if academic_year_id:
+        renumber_enrollment_orders(school.id, academic_year_id)
+
+    # Получаем номер приказа
+    new_order = Order.query.filter_by(
+        school_id=school.id,
+        academic_year_id=academic_year_id,
+        order_date=order_date,
+        student_ids=str(student.id)
+    ).first()
+
+    if new_order:
+        flash(f'Приказ {new_order.order_number} создан', 'success')
+    else:
+        flash('Приказ создан', 'success')
+
+    return redirect(url_for('student_view', student_id=student.id))
 
 
 @app.route('/students/add', methods=['POST'])
@@ -723,7 +898,6 @@ def students_delete():
     if not school:
         return redirect(url_for('setup'))
 
-    # Проверяем, какие ученики можно удалить
     deleted_count = 0
     skipped_names = []
 
@@ -732,7 +906,6 @@ def students_delete():
         if not student:
             continue
 
-        # Проверяем, есть ли ученик в приказах
         in_orders = False
         all_orders = Order.query.filter_by(school_id=school.id).all()
         for order in all_orders:
@@ -934,11 +1107,9 @@ def orders():
 
         return redirect(url_for('orders', year_id=selected_year.id))
 
-    # Получаем все приказы учебного года
     all_orders_list = Order.query.filter_by(school_id=school.id, academic_year_id=academic_year_id) \
         .order_by(Order.order_date, Order.id).all() if academic_year_id else []
 
-    # Поиск по содержимому приказов
     orders_list = all_orders_list
     matched_student_names = {}
 
@@ -966,7 +1137,6 @@ def orders():
 
         orders_list = filtered_orders
 
-    # Собираем ID всех зачисленных учеников
     enrolled_student_ids = set()
     all_orders_for_check = Order.query.filter_by(school_id=school.id).all()
     for order in all_orders_for_check:
@@ -975,7 +1145,6 @@ def orders():
                 if sid.strip():
                     enrolled_student_ids.add(int(sid.strip()))
 
-    # LEFT JOIN - показываем ВСЕХ незачисленных учеников
     available_query = db.session.query(Student, Class).outerjoin(
         Class, Student.class_id == Class.id
     ).filter(
