@@ -803,21 +803,49 @@ def orders():
 
         return redirect(url_for('orders', year_id=selected_year.id))
 
+    # Список существующих приказов
     orders_list = Order.query.filter_by(school_id=school.id, academic_year_id=academic_year_id) \
         .order_by(Order.order_date, Order.id).all() if academic_year_id else []
+
+    # Собираем ID всех учеников, уже зачисленных через приказы
+    enrolled_student_ids = set()
+    all_orders = Order.query.filter_by(school_id=school.id).all()
+    for order in all_orders:
+        if order.student_ids:
+            for sid in order.student_ids.split(','):
+                if sid.strip():
+                    enrolled_student_ids.add(int(sid.strip()))
+
+    # Определяем период учебного года
+    period_start = academic_year.enrollment_date if academic_year and academic_year.enrollment_date else date(2026, 9, 1)
+    period_end = academic_year.auto_create_until if academic_year and academic_year.auto_create_until else date(2027, 8, 31)
+
+    # Находим учеников, которые:
+    # 1. Ещё не зачислены через приказы
+    # 2. Имеют активный договор
+    # 3. Дата договора в периоде учебного года
+    available_students_query = db.session.query(Student, Class, Contract).join(
+        Class, Student.class_id == Class.id
+    ).join(
+        Contract, Student.id == Contract.student_id
+    ).filter(
+        Student.school_id == school.id,
+        Contract.status == 'активный',
+        Contract.sign_date >= period_start,
+        Contract.sign_date <= period_end
+    ).filter(
+        ~Student.id.in_(enrolled_student_ids) if enrolled_student_ids else True
+    ).order_by(Class.name, Student.full_name)
+
+    available_students = [s for s, c, co in available_students_query.all()]
+
     classes = Class.query.filter_by(school_id=school.id).order_by(Class.name).all()
-
-    students_query = db.session.query(Student, Class).join(Class, Student.class_id == Class.id) \
-        .filter(Student.school_id == school.id) \
-        .order_by(Class.name, Student.full_name)
-    students_list = [s for s, c in students_query.all()]
-
     academic_years = AcademicYear.query.order_by(AcademicYear.name.desc()).all()
 
     return render_template('orders.html',
                            orders=orders_list,
                            classes=classes,
-                           students=students_list,
+                           available_students=available_students,
                            academic_year=academic_year,
                            academic_years=academic_years,
                            current_year_id=academic_year_id,

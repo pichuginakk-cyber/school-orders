@@ -31,6 +31,64 @@
     {% endif %}
 </div>
 
+<!-- Форма создания нового приказа (ВВЕРХУ) -->
+<div class="card" style="border-left: 4px solid #3498db;">
+    <h2>➕ Создать приказ вручную</h2>
+    {% if available_students %}
+    <p style="color: #666; margin-bottom: 16px; font-size: 14px;">
+        💡 Показаны только ученики, которые ещё не зачислены через приказы и имеют договор с датой в периоде {{ format_date_ru(academic_year.enrollment_date) if academic_year and academic_year.enrollment_date else '01.09.2026' }} — {{ format_date_ru(academic_year.auto_create_until) if academic_year and academic_year.auto_create_until else '31.08.2027' }}
+    </p>
+    <form method="POST">
+        <input type="hidden" name="academic_year_id" value="{{ academic_year.id if academic_year else '' }}">
+
+        <div class="grid" style="grid-template-columns: 1fr 1fr;">
+            <div class="form-group">
+                <label>Дата приказа *</label>
+                <input type="date" name="order_date" class="form-control"
+                       value="{{ today }}"
+                       required>
+                <small style="color: #666;">Дата, указанная в приказе</small>
+            </div>
+            <div class="form-group">
+                <label>Дата зачисления *</label>
+                <input type="date" name="enrollment_date" class="form-control"
+                       value="{{ academic_year.enrollment_date.strftime('%Y-%m-%d') if academic_year and academic_year.enrollment_date else '' }}"
+                       required>
+                <small style="color: #666;">По умолчанию: {{ format_date_ru(academic_year.enrollment_date) if academic_year and academic_year.enrollment_date else 'не указана' }}</small>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Выберите учеников для зачисления * ({{ available_students|length }} доступно)</label>
+            <div style="max-height: 400px; overflow-y: auto; border: 1px solid #e5e5e5; border-radius: 8px; padding: 8px;">
+                {% set current_class = None %}
+                {% for student in available_students %}
+                    {% if student.class_obj and student.class_obj != current_class %}
+                        {% set current_class = student.class_obj %}
+                        <div style="background: #f9f9f9; padding: 8px 12px; margin: 4px 0; font-weight: 600; font-size: 13px; border-radius: 6px; color: #666;">
+                            📚 {{ student.class_obj.name }}
+                        </div>
+                    {% endif %}
+                    <label class="student-checkbox">
+                        <input type="checkbox" name="student_ids" value="{{ student.id }}">
+                        <span>{{ student.full_name }}</span>
+                        <span class="class-badge">{{ student.class_obj.name if student.class_obj else '' }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">📄 Создать приказ</button>
+    </form>
+    {% else %}
+    <div class="empty-state">
+        <div class="icon">✅</div>
+        <p>Все ученики уже зачислены через приказы</p>
+        <p style="font-size: 13px; color: #666;">Нет учеников с активным договором в периоде {{ format_date_ru(academic_year.enrollment_date) if academic_year and academic_year.enrollment_date else '01.09.2026' }} — {{ format_date_ru(academic_year.auto_create_until) if academic_year and academic_year.auto_create_until else '31.08.2027' }}, которые ещё не зачислены</p>
+    </div>
+    {% endif %}
+</div>
+
 <!-- Список существующих приказов -->
 <div class="card">
     <h2>📋 Созданные приказы</h2>
@@ -82,58 +140,6 @@
         <p>Приказы о зачислении ещё не созданы</p>
     </div>
     {% endif %}
-</div>
-
-<!-- Форма создания нового приказа вручную -->
-<div class="card">
-    <h2>➕ Создать приказ вручную</h2>
-    <form method="POST">
-        <input type="hidden" name="academic_year_id" value="{{ academic_year.id if academic_year else '' }}">
-
-        <div class="grid" style="grid-template-columns: 1fr 1fr;">
-            <div class="form-group">
-                <label>Дата приказа *</label>
-                <input type="date" name="order_date" class="form-control"
-                       value="{{ today }}"
-                       required>
-                <small style="color: #666;">Дата, указанная в приказе</small>
-            </div>
-            <div class="form-group">
-                <label>Дата зачисления *</label>
-                <input type="date" name="enrollment_date" class="form-control"
-                       value="{{ academic_year.enrollment_date.strftime('%Y-%m-%d') if academic_year and academic_year.enrollment_date else '' }}"
-                       required>
-                <small style="color: #666;">По умолчанию: {{ format_date_ru(academic_year.enrollment_date) if academic_year and academic_year.enrollment_date else 'не указана' }}</small>
-            </div>
-        </div>
-
-        <div class="form-group">
-            <label>Выберите учеников для зачисления *</label>
-            <div style="max-height: 400px; overflow-y: auto; border: 1px solid #e5e5e5; border-radius: 8px; padding: 8px;">
-                {% set current_class = None %}
-                {% for student in students %}
-                    {% if student.class_obj and student.class_obj != current_class %}
-                        {% set current_class = student.class_obj %}
-                        <div style="background: #f9f9f9; padding: 8px 12px; margin: 4px 0; font-weight: 600; font-size: 13px; border-radius: 6px; color: #666;">
-                            📚 {{ student.class_obj.name }}
-                        </div>
-                    {% endif %}
-                    <label class="student-checkbox">
-                        <input type="checkbox" name="student_ids" value="{{ student.id }}">
-                        <span>{{ student.full_name }}</span>
-                        <span class="class-badge">{{ student.class_obj.name if student.class_obj else '' }}</span>
-                    </label>
-                {% endfor %}
-                {% if not students %}
-                    <div class="empty-state" style="padding: 24px;">
-                        <p>Нет учеников. Сначала добавьте учеников.</p>
-                    </div>
-                {% endif %}
-            </div>
-        </div>
-
-        <button type="submit" class="btn btn-primary">📄 Создать приказ</button>
-    </form>
 </div>
 {% endblock %}
 
