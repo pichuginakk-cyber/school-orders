@@ -236,11 +236,18 @@ def ensure_schema():
 # ============================================================
 
 def generate_contract_number(full_name, class_name, school_number):
-    initials = ''.join([word[0].upper() for word in full_name.split() if word])
+    """
+    Генерирует номер договора по формату: ААА/1Б/32
+    Первые буквы ФИО / Класс / Номер школы
+    Пример: Асриев Арсений Ашотович -> ААА/1Б/32
+    """
+    words = full_name.strip().split()
+    initials = ''.join([word[0].upper() for word in words if word])
     return f'{initials}/{class_name}/{school_number}'
 
 
 def class_to_age_group(class_name):
+    """1Б -> 1-я возрастная группа (именительный падеж)"""
     if not class_name:
         return 'возрастную группу'
     if 'возрастн' in class_name.lower():
@@ -253,6 +260,7 @@ def class_to_age_group(class_name):
 
 
 def class_to_age_group_accusative(class_name):
+    """1Б -> 1-ю возрастную группу (винительный падеж)"""
     if not class_name:
         return 'возрастную группу'
     if 'возрастн' in class_name.lower():
@@ -267,15 +275,22 @@ def class_to_age_group_accusative(class_name):
 def renumber_enrollment_orders(school_id, academic_year_id):
     """
     Перенумеровывает все приказы о зачислении в хронологическом порядке.
-    Формат: 32-N-З (без года)
+    Формат: 32-N-2026-З (с годом из учебного года)
     """
+    academic_year = AcademicYear.query.get(academic_year_id)
+    if not academic_year:
+        return
+
+    # Берём год начала учебного года (например, "2026-2027" -> "2026")
+    year_start = academic_year.name.split('-')[0] if academic_year.name else '2026'
+
     orders = Order.query.filter_by(
         school_id=school_id,
         academic_year_id=academic_year_id
     ).order_by(Order.order_date, Order.id).all()
 
     for idx, order in enumerate(orders, 1):
-        order.order_number = f'{SCHOOL_NUMBER}-{idx}-З'
+        order.order_number = f'{SCHOOL_NUMBER}-{idx}-{year_start}-З'
 
     db.session.commit()
 
@@ -318,6 +333,7 @@ def get_or_create_class(school_id, class_name):
 
 
 def format_date_ru(d):
+    """Форматирование даты в вид ДД.ММ.ГГГГ"""
     if not d:
         return ''
     if isinstance(d, str):
@@ -329,6 +345,7 @@ def format_date_ru(d):
 
 
 def parse_date(s):
+    """Парсинг даты из строки"""
     if not s:
         return None
     for fmt in ('%Y-%m-%d', '%d.%m.%Y'):
@@ -346,6 +363,28 @@ def get_default_academic_year():
     return get_or_create_academic_year(school.id, '2026-2027')
 
 
+def get_next_expulsion_number(school_id, academic_year_id):
+    """Генерация следующего номера приказа об отчислении"""
+    last = ExpulsionOrder.query.filter_by(school_id=school_id, academic_year_id=academic_year_id) \
+        .order_by(ExpulsionOrder.id.desc()).first()
+    if last:
+        try:
+            parts = last.order_number.split('-')
+            n = int(parts[1]) + 1
+        except (ValueError, IndexError):
+            n = 1
+    else:
+        n = 1
+    year = AcademicYear.query.get(academic_year_id)
+    year_start = year.name.split('-')[0] if year else '2026'
+    return f'{SCHOOL_NUMBER}-{n}-{year_start}-О'
+
+
+def academic_year_name(year_id):
+    year = AcademicYear.query.get(year_id)
+    return year.name if year else '2026-2027'
+
+
 # ============================================================
 # ============= КОНТЕКСТНЫЙ ПРОЦЕССОР ========================
 # ============================================================
@@ -360,7 +399,8 @@ def inject_school():
         academic_years=academic_years,
         format_date_ru=format_date_ru,
         class_to_age_group=class_to_age_group,
-        class_to_age_group_accusative=class_to_age_group_accusative
+        class_to_age_group_accusative=class_to_age_group_accusative,
+        generate_contract_number=generate_contract_number
     )
 
 
@@ -374,16 +414,45 @@ def index():
     if not school:
         return redirect(url_for('setup'))
 
-    students_count = Student.query.count()
-    classes_count = Class.query.count()
+    academic_year = get_default_academic_year()
+
+    students_count = Student.query.filter_by(school_id=school.id).count()
+
+    expelled_count = db.session.query(Contract).join(Student).filter(
+        Student.school_id == school.id,
+        Contract.status == 'отчислен'
+    ).count()
+
+    active_count = db.session.query(Contract).join(Student).filter(
+        Student.school_id == school.id,
+        Contract.status == 'активный'
+    ).count()
+
+    new_students_count = 0
+    if academic_year:
+        orders_in_year = Order.query.filter_by(
+            school_id=school.id,
+            academic_year_id=academic_year.id
+        ).all()
+        new_student_ids = set()
+        for order in orders_in_year:
+            if order.student_ids:
+                for sid in order.student_ids.split(','):
+                    if sid.strip():
+                        new_student_ids.add(int(sid.strip()))
+        new_students_count = len(new_student_ids)
+
     orders_count = Order.query.count()
     expulsion_count = ExpulsionOrder.query.count()
 
     return render_template('index.html',
                            students_count=students_count,
-                           classes_count=classes_count,
+                           active_count=active_count,
+                           expelled_count=expelled_count,
+                           new_students_count=new_students_count,
                            orders_count=orders_count,
-                           expulsion_count=expulsion_count)
+                           expulsion_count=expulsion_count,
+                           academic_year=academic_year)
 
 
 @app.route('/setup', methods=['GET', 'POST'])
@@ -438,19 +507,15 @@ def students():
 
     classes = Class.query.filter_by(school_id=school.id).order_by(Class.name).all()
 
-    # Базовый запрос с join для сортировки по классу
     query = db.session.query(Student, Class).join(Class, Student.class_id == Class.id) \
         .filter(Student.school_id == school.id)
 
-    # Фильтр по классу
     if class_id:
         query = query.filter(Student.class_id == class_id)
 
-    # Поиск по фамилии
     if search:
         query = query.filter(Student.full_name.ilike(f'%{search}%'))
 
-    # Сортировка: по классу, потом по ФИО
     query = query.order_by(Class.name, Student.full_name)
 
     results = query.all()
@@ -596,7 +661,6 @@ def orders():
     if request.method == 'POST':
         action = request.form.get('action', 'create')
 
-        # Массовое удаление
         if action == 'delete':
             order_ids = request.form.getlist('order_ids')
             if not order_ids:
@@ -611,14 +675,12 @@ def orders():
                     count += 1
             db.session.commit()
 
-            # Перенумерация после удаления
             if academic_year_id:
                 renumber_enrollment_orders(school.id, academic_year_id)
 
             flash(f'Удалено приказов: {count}', 'success')
             return redirect(url_for('orders', year_id=academic_year_id))
 
-        # Создание приказа
         student_ids = request.form.getlist('student_ids')
         enrollment_date_str = request.form.get('enrollment_date', '').strip()
         order_date_str = request.form.get('order_date', '').strip()
@@ -645,7 +707,7 @@ def orders():
         order = Order(
             school_id=school.id,
             academic_year_id=selected_year.id,
-            order_number='',  # Будет заполнено после перенумерации
+            order_number='',
             order_date=order_date,
             student_ids=','.join(student_ids),
             enrollment_date=enrollment_date
@@ -672,11 +734,8 @@ def orders():
                     db.session.add(contract)
 
         db.session.commit()
-
-        # Перенумерация всех приказов
         renumber_enrollment_orders(school.id, selected_year.id)
 
-        # Находим номер созданного приказа
         new_order = Order.query.filter_by(
             school_id=school.id,
             academic_year_id=selected_year.id,
@@ -695,7 +754,6 @@ def orders():
         .order_by(Order.order_date, Order.id).all() if academic_year_id else []
     classes = Class.query.filter_by(school_id=school.id).order_by(Class.name).all()
 
-    # Сортировка учеников по классу
     students_query = db.session.query(Student, Class).join(Class, Student.class_id == Class.id) \
         .filter(Student.school_id == school.id) \
         .order_by(Class.name, Student.full_name)
@@ -709,7 +767,8 @@ def orders():
                            students=students_list,
                            academic_year=academic_year,
                            academic_years=academic_years,
-                           current_year_id=academic_year_id)
+                           current_year_id=academic_year_id,
+                           today=date.today().strftime('%Y-%m-%d'))
 
 
 @app.route('/orders/<int:order_id>/view')
@@ -811,7 +870,6 @@ def orders_import():
                     'class_name': class_name
                 })
 
-            created_orders = []
             for order_date, students_list in orders_data.items():
                 student_ids = []
 
@@ -865,26 +923,21 @@ def orders_import():
                     db.session.add(order)
 
             db.session.commit()
-
-            # Перенумерация всех приказов
             renumber_enrollment_orders(school.id, academic_year.id)
 
-            # Получаем обновлённые номера
             all_orders = Order.query.filter_by(
                 school_id=school.id,
                 academic_year_id=academic_year.id
             ).order_by(Order.order_date, Order.id).all()
 
-            created_order_numbers = [o.order_number for o in all_orders]
-
             messages = []
-            if created_order_numbers:
-                messages.append(f'Создано приказов: {len(created_order_numbers)}')
+            if all_orders:
+                messages.append(f'Создано приказов: {len(all_orders)}')
             if skipped_orders:
                 messages.append(f'Пропущено (дата после {format_date_ru(academic_year.auto_create_until)}): {len(skipped_orders)} учеников. Внесите их вручную.')
 
             if messages:
-                flash(' | '.join(messages), 'success' if created_order_numbers else 'error')
+                flash(' | '.join(messages), 'success' if all_orders else 'error')
             else:
                 flash('Не удалось создать приказы. Проверьте файл.', 'error')
 
@@ -1477,27 +1530,6 @@ def expulsion_download_word(order_id):
         return redirect(url_for('expulsion_orders'))
 
 
-def academic_year_name(year_id):
-    year = AcademicYear.query.get(year_id)
-    return year.name if year else '2026-2027'
-
-
-def get_next_expulsion_number(school_id, academic_year_id):
-    last = ExpulsionOrder.query.filter_by(school_id=school_id, academic_year_id=academic_year_id) \
-        .order_by(ExpulsionOrder.id.desc()).first()
-    if last:
-        try:
-            parts = last.order_number.split('-')
-            n = int(parts[1]) + 1
-        except (ValueError, IndexError):
-            n = 1
-    else:
-        n = 1
-    year = AcademicYear.query.get(academic_year_id)
-    year_start = year.name.split('-')[0] if year else '2026'
-    return f'{SCHOOL_NUMBER}-{n}-{year_start}-О'
-
-
 # ============================================================
 # ============= СПРАВОЧНИКИ ==================================
 # ============================================================
@@ -1563,6 +1595,44 @@ def psychologists_delete(psychologist_id):
     db.session.commit()
     flash('Психолог удалён', 'success')
     return redirect(url_for('psychologists'))
+
+
+# ============================================================
+# ============= АДМИНИСТРАТИВНЫЕ МАРШРУТЫ ====================
+# ============================================================
+
+@app.route('/admin/update-contract-numbers', methods=['POST'])
+def update_contract_numbers():
+    """Массовое обновление номеров договоров по новому формату"""
+    school = School.query.first()
+    if not school:
+        flash('Школа не настроена', 'error')
+        return redirect(url_for('index'))
+
+    contracts = Contract.query.all()
+    updated = 0
+
+    for contract in contracts:
+        student = Student.query.get(contract.student_id)
+        if student:
+            class_name = ''
+            cls = Class.query.get(contract.class_id)
+            if cls:
+                class_name = cls.name
+
+            new_number = generate_contract_number(
+                student.full_name,
+                class_name,
+                school.school_number or SCHOOL_NUMBER
+            )
+
+            if contract.contract_number != new_number:
+                contract.contract_number = new_number
+                updated += 1
+
+    db.session.commit()
+    flash(f'Обновлено номеров договоров: {updated}', 'success')
+    return redirect(url_for('index'))
 
 
 # ============================================================

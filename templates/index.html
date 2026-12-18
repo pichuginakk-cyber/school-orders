@@ -11,21 +11,32 @@
     <p><strong>Название:</strong> {{ school.name }}</p>
     <p><strong>Руководитель подразделения:</strong> {{ school.director }}</p>
     <p><strong>Подразделение:</strong> «2-ая линия», Санкт-Петербург</p>
-    <p><strong>Номер школы в приказах:</strong> 32</p>
-    <p><strong>Учебный год:</strong> 2026-2027</p>
+    <p><strong>Номер школы в приказах:</strong> {{ school.school_number }}</p>
+    {% if academic_year %}
+    <p><strong>Текущий учебный год:</strong> {{ academic_year.name }}</p>
+    {% endif %}
     <div class="mt-16">
         <a href="{{ url_for('setup') }}" class="btn btn-outline btn-sm">Изменить данные школы</a>
     </div>
 </div>
 
+<!-- Статистика -->
 <div class="grid">
     <div class="stat-card">
         <div class="stat-value">{{ students_count }}</div>
-        <div class="stat-label">Учеников в базе</div>
+        <div class="stat-label">Всего учеников в базе</div>
     </div>
     <div class="stat-card">
-        <div class="stat-value">{{ classes_count }}</div>
-        <div class="stat-label">Классов / возрастных групп</div>
+        <div class="stat-value" style="color: #27ae60;">{{ active_count }}</div>
+        <div class="stat-label">Действующих учеников</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" style="color: #e74c3c;">{{ expelled_count }}</div>
+        <div class="stat-label">Отчисленных учеников</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" style="color: #3498db;">{{ new_students_count }}</div>
+        <div class="stat-label">Новых учеников в {{ academic_year.name if academic_year else 'учебном году' }}</div>
     </div>
     <div class="stat-card">
         <div class="stat-value">{{ orders_count }}</div>
