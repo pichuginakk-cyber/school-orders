@@ -236,18 +236,12 @@ def ensure_schema():
 # ============================================================
 
 def generate_contract_number(full_name, class_name, school_number):
-    """
-    Генерирует номер договора по формату: ААА/1Б/32
-    Первые буквы ФИО / Класс / Номер школы
-    Пример: Асриев Арсений Ашотович -> ААА/1Б/32
-    """
     words = full_name.strip().split()
     initials = ''.join([word[0].upper() for word in words if word])
     return f'{initials}/{class_name}/{school_number}'
 
 
 def update_all_contract_numbers():
-    """Автоматическое обновление номеров договоров для всех учеников"""
     school = School.query.first()
     if not school:
         return
@@ -274,7 +268,6 @@ def update_all_contract_numbers():
 
 
 def class_to_age_group(class_name):
-    """1Б -> 1-я возрастная группа (именительный падеж)"""
     if not class_name:
         return 'возрастную группу'
     if 'возрастн' in class_name.lower():
@@ -287,7 +280,6 @@ def class_to_age_group(class_name):
 
 
 def class_to_age_group_accusative(class_name):
-    """1Б -> 1-ю возрастную группу (винительный падеж)"""
     if not class_name:
         return 'возрастную группу'
     if 'возрастн' in class_name.lower():
@@ -300,10 +292,6 @@ def class_to_age_group_accusative(class_name):
 
 
 def renumber_enrollment_orders(school_id, academic_year_id):
-    """
-    Перенумеровывает все приказы о зачислении в хронологическом порядке.
-    Формат: 32-N-2026-З (с годом из учебного года)
-    """
     academic_year = AcademicYear.query.get(academic_year_id)
     if not academic_year:
         return
@@ -359,7 +347,6 @@ def get_or_create_class(school_id, class_name):
 
 
 def format_date_ru(d):
-    """Форматирование даты в вид ДД.ММ.ГГГГ"""
     if not d:
         return ''
     if isinstance(d, str):
@@ -371,7 +358,6 @@ def format_date_ru(d):
 
 
 def parse_date(s):
-    """Парсинг даты из строки"""
     if not s:
         return None
     for fmt in ('%Y-%m-%d', '%d.%m.%Y'):
@@ -390,7 +376,6 @@ def get_default_academic_year():
 
 
 def get_next_expulsion_number(school_id, academic_year_id):
-    """Генерация следующего номера приказа об отчислении"""
     last = ExpulsionOrder.query.filter_by(school_id=school_id, academic_year_id=academic_year_id) \
         .order_by(ExpulsionOrder.id.desc()).first()
     if last:
@@ -554,6 +539,46 @@ def students():
                            search=search)
 
 
+@app.route('/students/<int:student_id>')
+def student_view(student_id):
+    """Карточка ученика с историей приказов"""
+    school = School.query.first()
+    if not school:
+        return redirect(url_for('setup'))
+
+    student = Student.query.get_or_404(student_id)
+    contract = Contract.query.filter_by(student_id=student.id).first()
+
+    # Находим все приказы о зачислении, где есть этот ученик
+    enrollment_orders = []
+    all_orders = Order.query.filter_by(school_id=school.id).order_by(Order.order_date).all()
+    for order in all_orders:
+        if order.student_ids:
+            ids = [int(x.strip()) for x in order.student_ids.split(',') if x.strip()]
+            if student.id in ids:
+                enrollment_orders.append(order)
+
+    # Находим все приказы об отчислении, где есть этот ученик
+    expulsion_orders = []
+    all_expulsion = ExpulsionOrder.query.filter_by(school_id=school.id).order_by(ExpulsionOrder.order_date).all()
+    for order in all_expulsion:
+        # Индивидуальный приказ по contract_id
+        if not order.is_mass and order.contract_id and contract and order.contract_id == contract.id:
+            expulsion_orders.append(order)
+            continue
+        # Массовый приказ по student_ids
+        if order.is_mass and order.student_ids:
+            ids = [int(x.strip()) for x in order.student_ids.split(',') if x.strip()]
+            if student.id in ids:
+                expulsion_orders.append(order)
+
+    return render_template('student_view.html',
+                           student=student,
+                           contract=contract,
+                           enrollment_orders=enrollment_orders,
+                           expulsion_orders=expulsion_orders)
+
+
 @app.route('/students/add', methods=['POST'])
 def students_add():
     school = School.query.first()
@@ -677,7 +702,6 @@ def orders():
     if not school:
         return redirect(url_for('setup'))
 
-    # Автоматическое обновление номеров договоров
     update_all_contract_numbers()
 
     academic_year_id = request.args.get('year_id', type=int)
@@ -805,7 +829,6 @@ def order_view(order_id):
     order = Order.query.get_or_404(order_id)
     school = School.query.first()
 
-    # Обновляем номера договоров перед просмотром
     update_all_contract_numbers()
 
     student_ids = [int(x) for x in order.student_ids.split(',') if x.strip()]
@@ -830,7 +853,6 @@ def order_view(order_id):
 
 @app.route('/orders/<int:order_id>/delete', methods=['POST'])
 def order_delete(order_id):
-    """Удаление одного приказа о зачислении"""
     school = School.query.first()
     if not school:
         return redirect(url_for('setup'))
@@ -1004,8 +1026,6 @@ def orders_import():
 
 @app.route('/orders/<int:order_id>/download')
 def order_download(order_id):
-    """Скачать приказ о зачислении в Word"""
-    # Обновляем номера договоров перед генерацией
     update_all_contract_numbers()
 
     order = Order.query.get_or_404(order_id)
@@ -1026,7 +1046,6 @@ def order_download(order_id):
         font.name = 'Times New Roman'
         font.size = Pt(12)
 
-        # Шапка: г. Санкт-Петербург слева, дата справа
         header_table = doc.add_table(rows=1, cols=2)
         header_table.autofit = False
 
@@ -1381,7 +1400,6 @@ def mass_expulsion():
 
 @app.route('/expulsion-orders/<int:order_id>/delete', methods=['POST'])
 def expulsion_delete(order_id):
-    """Удаление приказа об отчислении"""
     order = ExpulsionOrder.query.get_or_404(order_id)
 
     if not order.is_mass and order.contract_id:
@@ -1398,8 +1416,6 @@ def expulsion_delete(order_id):
 
 @app.route('/expulsion-orders/<int:order_id>/download/word')
 def expulsion_download_word(order_id):
-    """Скачать приказ об отчислении в Word"""
-    # Обновляем номера договоров перед генерацией
     update_all_contract_numbers()
 
     order = ExpulsionOrder.query.get_or_404(order_id)
@@ -1681,7 +1697,6 @@ def psychologists_delete(psychologist_id):
 
 @app.route('/admin/update-contract-numbers', methods=['POST'])
 def update_contract_numbers():
-    """Массовое обновление номеров договоров по новому формату"""
     school = School.query.first()
     if not school:
         flash('Школа не настроена', 'error')

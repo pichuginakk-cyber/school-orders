@@ -72,6 +72,7 @@
                     <th>Класс</th>
                     <th>Дата рождения</th>
                     <th>Контакты родителей</th>
+                    <th style="width: 150px;">Действия</th>
                 </tr>
             </thead>
             <tbody>
@@ -82,6 +83,11 @@
                     <td>{{ student.class_obj.name if student.class_obj else '—' }}</td>
                     <td>{{ student.birth_date.strftime('%d.%m.%Y') if student.birth_date else '—' }}</td>
                     <td>{{ student.parent_contacts or '—' }}</td>
+                    <td>
+                        <div class="flex gap-8">
+                            <a href="{{ url_for('student_view', student_id=student.id) }}" class="btn btn-outline btn-sm">👁 Карточка</a>
+                        </div>
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
