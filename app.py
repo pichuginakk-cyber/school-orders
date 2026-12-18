@@ -246,6 +246,33 @@ def generate_contract_number(full_name, class_name, school_number):
     return f'{initials}/{class_name}/{school_number}'
 
 
+def update_all_contract_numbers():
+    """Автоматическое обновление номеров договоров для всех учеников"""
+    school = School.query.first()
+    if not school:
+        return
+
+    contracts = Contract.query.all()
+    for contract in contracts:
+        student = Student.query.get(contract.student_id)
+        if student:
+            class_name = ''
+            cls = Class.query.get(contract.class_id)
+            if cls:
+                class_name = cls.name
+
+            new_number = generate_contract_number(
+                student.full_name,
+                class_name,
+                school.school_number or SCHOOL_NUMBER
+            )
+
+            if contract.contract_number != new_number:
+                contract.contract_number = new_number
+
+    db.session.commit()
+
+
 def class_to_age_group(class_name):
     """1Б -> 1-я возрастная группа (именительный падеж)"""
     if not class_name:
@@ -650,6 +677,9 @@ def orders():
     if not school:
         return redirect(url_for('setup'))
 
+    # Автоматическое обновление номеров договоров
+    update_all_contract_numbers()
+
     academic_year_id = request.args.get('year_id', type=int)
     if not academic_year_id:
         academic_year = get_default_academic_year()
@@ -774,6 +804,9 @@ def orders():
 def order_view(order_id):
     order = Order.query.get_or_404(order_id)
     school = School.query.first()
+
+    # Обновляем номера договоров перед просмотром
+    update_all_contract_numbers()
 
     student_ids = [int(x) for x in order.student_ids.split(',') if x.strip()]
     students_list = [Student.query.get(sid) for sid in student_ids if Student.query.get(sid)]
@@ -972,6 +1005,9 @@ def orders_import():
 @app.route('/orders/<int:order_id>/download')
 def order_download(order_id):
     """Скачать приказ о зачислении в Word"""
+    # Обновляем номера договоров перед генерацией
+    update_all_contract_numbers()
+
     order = Order.query.get_or_404(order_id)
     school = School.query.first()
 
@@ -1363,6 +1399,9 @@ def expulsion_delete(order_id):
 @app.route('/expulsion-orders/<int:order_id>/download/word')
 def expulsion_download_word(order_id):
     """Скачать приказ об отчислении в Word"""
+    # Обновляем номера договоров перед генерацией
+    update_all_contract_numbers()
+
     order = ExpulsionOrder.query.get_or_404(order_id)
     school = School.query.first()
 
@@ -1648,29 +1687,9 @@ def update_contract_numbers():
         flash('Школа не настроена', 'error')
         return redirect(url_for('index'))
 
-    contracts = Contract.query.all()
-    updated = 0
+    update_all_contract_numbers()
 
-    for contract in contracts:
-        student = Student.query.get(contract.student_id)
-        if student:
-            class_name = ''
-            cls = Class.query.get(contract.class_id)
-            if cls:
-                class_name = cls.name
-
-            new_number = generate_contract_number(
-                student.full_name,
-                class_name,
-                school.school_number or SCHOOL_NUMBER
-            )
-
-            if contract.contract_number != new_number:
-                contract.contract_number = new_number
-                updated += 1
-
-    db.session.commit()
-    flash(f'Обновлено номеров договоров: {updated}', 'success')
+    flash(f'Номера договоров обновлены', 'success')
     return redirect(url_for('index'))
 
 
