@@ -41,8 +41,14 @@
                     {% endif %}
                 </td>
                 <td>
-                    <a href="{{ url_for('expulsion_view', order_id=order.id) }}" class="btn btn-outline btn-sm">👁 Просмотр</a>
-                    <a href="{{ url_for('expulsion_download_word', order_id=order.id) }}" class="btn btn-primary btn-sm">📥 Word</a>
+                    <div class="flex gap-8">
+                        <a href="{{ url_for('expulsion_view', order_id=order.id) }}" class="btn btn-outline btn-sm">👁 Просмотр</a>
+                        <a href="{{ url_for('expulsion_download_word', order_id=order.id) }}" class="btn btn-primary btn-sm">📥 Word</a>
+                        <form method="POST" action="{{ url_for('expulsion_delete', order_id=order.id) }}" style="display: inline;"
+                              onsubmit="return confirm('Удалить приказ {{ order.order_number }}? Это действие нельзя отменить.')">
+                            <button type="submit" class="btn btn-danger btn-sm">🗑 Удалить</button>
+                        </form>
+                    </div>
                 </td>
             </tr>
             {% endfor %}
@@ -86,8 +92,14 @@
                     {% endif %}
                 </td>
                 <td>
-                    <a href="{{ url_for('expulsion_view_mass', order_id=order.id) }}" class="btn btn-outline btn-sm">👁 Просмотр</a>
-                    <a href="{{ url_for('expulsion_download_word', order_id=order.id) }}" class="btn btn-primary btn-sm">📥 Word</a>
+                    <div class="flex gap-8">
+                        <a href="{{ url_for('expulsion_view_mass', order_id=order.id) }}" class="btn btn-outline btn-sm">👁 Просмотр</a>
+                        <a href="{{ url_for('expulsion_download_word', order_id=order.id) }}" class="btn btn-primary btn-sm">📥 Word</a>
+                        <form method="POST" action="{{ url_for('expulsion_delete', order_id=order.id) }}" style="display: inline;"
+                              onsubmit="return confirm('Удалить массовый приказ {{ order.order_number }}? Это действие нельзя отменить.')">
+                            <button type="submit" class="btn btn-danger btn-sm">🗑 Удалить</button>
+                        </form>
+                    </div>
                 </td>
             </tr>
             {% endfor %}

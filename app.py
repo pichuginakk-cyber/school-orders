@@ -281,7 +281,6 @@ def renumber_enrollment_orders(school_id, academic_year_id):
     if not academic_year:
         return
 
-    # Берём год начала учебного года (например, "2026-2027" -> "2026")
     year_start = academic_year.name.split('-')[0] if academic_year.name else '2026'
 
     orders = Order.query.filter_by(
@@ -796,6 +795,26 @@ def order_view(order_id):
                            school=school)
 
 
+@app.route('/orders/<int:order_id>/delete', methods=['POST'])
+def order_delete(order_id):
+    """Удаление одного приказа о зачислении"""
+    school = School.query.first()
+    if not school:
+        return redirect(url_for('setup'))
+
+    order = Order.query.get_or_404(order_id)
+    academic_year_id = order.academic_year_id
+
+    db.session.delete(order)
+    db.session.commit()
+
+    if academic_year_id:
+        renumber_enrollment_orders(school.id, academic_year_id)
+
+    flash(f'Приказ удалён', 'success')
+    return redirect(url_for('orders', year_id=academic_year_id))
+
+
 @app.route('/orders/import', methods=['GET', 'POST'])
 def orders_import():
     school = School.query.first()
@@ -952,6 +971,7 @@ def orders_import():
 
 @app.route('/orders/<int:order_id>/download')
 def order_download(order_id):
+    """Скачать приказ о зачислении в Word"""
     order = Order.query.get_or_404(order_id)
     school = School.query.first()
 
@@ -970,6 +990,7 @@ def order_download(order_id):
         font.name = 'Times New Roman'
         font.size = Pt(12)
 
+        # Шапка: г. Санкт-Петербург слева, дата справа
         header_table = doc.add_table(rows=1, cols=2)
         header_table.autofit = False
 
@@ -1322,8 +1343,26 @@ def mass_expulsion():
     return redirect(url_for('expulsion_orders'))
 
 
+@app.route('/expulsion-orders/<int:order_id>/delete', methods=['POST'])
+def expulsion_delete(order_id):
+    """Удаление приказа об отчислении"""
+    order = ExpulsionOrder.query.get_or_404(order_id)
+
+    if not order.is_mass and order.contract_id:
+        contract = Contract.query.get(order.contract_id)
+        if contract:
+            contract.status = 'активный'
+
+    db.session.delete(order)
+    db.session.commit()
+
+    flash(f'Приказ {order.order_number} удалён', 'success')
+    return redirect(url_for('expulsion_orders'))
+
+
 @app.route('/expulsion-orders/<int:order_id>/download/word')
 def expulsion_download_word(order_id):
+    """Скачать приказ об отчислении в Word"""
     order = ExpulsionOrder.query.get_or_404(order_id)
     school = School.query.first()
 

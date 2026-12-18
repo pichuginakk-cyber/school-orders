@@ -56,8 +56,14 @@
                     <td>{{ order.enrollment_date.strftime('%d.%m.%Y') if order.enrollment_date else '—' }}</td>
                     <td>{{ order.student_ids.split(',')|length }}</td>
                     <td>
-                        <a href="{{ url_for('order_view', order_id=order.id) }}" class="btn btn-outline btn-sm">👁 Просмотр</a>
-                        <a href="{{ url_for('order_download', order_id=order.id) }}" class="btn btn-primary btn-sm">📥 Word</a>
+                        <div class="flex gap-8">
+                            <a href="{{ url_for('order_view', order_id=order.id) }}" class="btn btn-outline btn-sm">👁 Просмотр</a>
+                            <a href="{{ url_for('order_download', order_id=order.id) }}" class="btn btn-primary btn-sm">📥 Word</a>
+                            <form method="POST" action="{{ url_for('order_delete', order_id=order.id) }}" style="display: inline;"
+                                  onsubmit="return confirm('Удалить приказ {{ order.order_number }}? Это действие нельзя отменить.')">
+                                <button type="submit" class="btn btn-danger btn-sm">🗑 Удалить</button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
                 {% endfor %}
@@ -65,7 +71,7 @@
         </table>
         <div class="mt-16">
             <button type="submit" name="action" value="delete" class="btn btn-danger btn-sm"
-                    onclick="return confirm('Удалить выбранные приказы?')">
+                    onclick="return confirm('Удалить выбранные приказы? Это действие нельзя отменить.')">
                 🗑 Удалить выбранные
             </button>
         </div>
