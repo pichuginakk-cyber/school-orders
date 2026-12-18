@@ -21,23 +21,48 @@
     <div class="grid" style="grid-template-columns: 1fr 1fr;">
         <div>
             <p style="margin-bottom: 12px;"><strong>ФИО:</strong> {{ student.full_name }}</p>
-            <p style="margin-bottom: 12px;"><strong>Дата рождения:</strong> {{ student.birth_date.strftime('%d.%m.%Y') if student.birth_date else '—' }}</p>
-            <p style="margin-bottom: 12px;"><strong>Контакты родителей:</strong> {{ student.parent_contacts or '—' }}</p>
+            <p style="margin-bottom: 12px;">
+                <strong>Дата рождения:</strong>
+                {% if student.birth_date %}
+                    {{ student.birth_date.strftime('%d.%m.%Y') }}
+                {% else %}
+                    —
+                {% endif %}
+            </p>
+            <p style="margin-bottom: 12px;">
+                <strong>Контакты родителей:</strong>
+                {{ student.parent_contacts if student.parent_contacts else '—' }}
+            </p>
         </div>
         <div>
-            <p style="margin-bottom: 12px;"><strong>Класс / возрастная группа:</strong> {{ student.class_obj.name if student.class_obj else '—' }}</p>
-            <p style="margin-bottom: 12px;"><strong>Возрастная группа (для приказа):</strong> {{ class_to_age_group(student.class_obj.name) if student.class_obj else '—' }}</p>
+            <p style="margin-bottom: 12px;">
+                <strong>Класс / возрастная группа:</strong>
+                {{ student.class_obj.name if student.class_obj else '—' }}
+            </p>
+            <p style="margin-bottom: 12px;">
+                <strong>Возрастная группа (для приказа):</strong>
+                {{ class_to_age_group(student.class_obj.name) if student.class_obj else '—' }}
+            </p>
         </div>
     </div>
 </div>
 
 <!-- Договор -->
-{% if contract %}
 <div class="card">
     <h2>📄 Договор</h2>
+    {% if contract %}
     <table>
         <tr><th style="width: 200px;">Номер договора:</th><td><strong>{{ contract.contract_number }}</strong></td></tr>
-        <tr><th>Дата договора:</th><td>{{ contract.sign_date.strftime('%d.%m.%Y') if contract.sign_date else '—' }}</td></tr>
+        <tr>
+            <th>Дата договора:</th>
+            <td>
+                {% if contract.sign_date %}
+                    {{ contract.sign_date.strftime('%d.%m.%Y') }}
+                {% else %}
+                    —
+                {% endif %}
+            </td>
+        </tr>
         <tr>
             <th>Статус:</th>
             <td>
@@ -53,15 +78,12 @@
             </td>
         </tr>
     </table>
-</div>
-{% else %}
-<div class="card">
-    <h2>📄 Договор</h2>
+    {% else %}
     <div class="empty-state" style="padding: 24px;">
         <p>Договор ещё не оформлен</p>
     </div>
+    {% endif %}
 </div>
-{% endif %}
 
 <!-- Управление приказами о зачислении -->
 <div class="card" style="border-left: 4px solid #3498db;">
@@ -81,8 +103,12 @@
             {% for order in enrollment_orders %}
             <tr>
                 <td><strong>{{ order.order_number }}</strong></td>
-                <td>{{ order.order_date.strftime('%d.%m.%Y') if order.order_date else '—' }}</td>
-                <td>{{ order.enrollment_date.strftime('%d.%m.%Y') if order.enrollment_date else '—' }}</td>
+                <td>
+                    {% if order.order_date %}{{ order.order_date.strftime('%d.%m.%Y') }}{% else %}—{% endif %}
+                </td>
+                <td>
+                    {% if order.enrollment_date %}{{ order.enrollment_date.strftime('%d.%m.%Y') }}{% else %}—{% endif %}
+                </td>
                 <td>
                     <div class="flex gap-8">
                         <a href="{{ url_for('order_view', order_id=order.id) }}" class="btn btn-outline btn-sm">👁 Просмотр</a>
@@ -110,7 +136,7 @@
             <select name="order_id" class="form-control" style="flex: 1; min-width: 250px;" required>
                 <option value="">— Выберите приказ —</option>
                 {% for order in all_enrollment_orders %}
-                    <option value="{{ order.id }}">{{ order.order_number }} от {{ order.order_date.strftime('%d.%m.%Y') if order.order_date else '' }} ({{ order.student_ids.split(',')|length }} учеников)</option>
+                    <option value="{{ order.id }}">{{ order.order_number }} от {{ order.order_date.strftime('%d.%m.%Y') if order.order_date else '' }} ({{ order.student_ids.split(',')|length if order.student_ids else 0 }} учеников)</option>
                 {% endfor %}
             </select>
             <button type="submit" class="btn btn-primary btn-sm">Добавить в приказ</button>
@@ -158,8 +184,12 @@
                         <span class="badge badge-expelled">Индивидуальный</span>
                     {% endif %}
                 </td>
-                <td>{{ order.order_date.strftime('%d.%m.%Y') if order.order_date else '—' }}</td>
-                <td>{{ order.expulsion_date.strftime('%d.%m.%Y') if order.expulsion_date else '—' }}</td>
+                <td>
+                    {% if order.order_date %}{{ order.order_date.strftime('%d.%m.%Y') }}{% else %}—{% endif %}
+                </td>
+                <td>
+                    {% if order.expulsion_date %}{{ order.expulsion_date.strftime('%d.%m.%Y') }}{% else %}—{% endif %}
+                </td>
                 <td>
                     <div class="flex gap-8">
                         {% if order.is_mass %}
@@ -206,7 +236,9 @@
             <tbody>
                 {% for event in sorted_events %}
                 <tr>
-                    <td>{{ event.date.strftime('%d.%m.%Y') if event.date else '—' }}</td>
+                    <td>
+                        {% if event.date %}{{ event.date.strftime('%d.%m.%Y') }}{% else %}—{% endif %}
+                    </td>
                     <td>
                         {% if event.type == 'Зачисление' %}
                             <span class="badge badge-active">{{ event.type }}</span>

@@ -19,12 +19,13 @@
             <div class="form-group">
                 <label>ФИО ученика *</label>
                 <input type="text" name="full_name" class="form-control"
-                       value="{{ student.full_name or '' }}" required>
+                       value="{{ student.full_name }}" required>
             </div>
             <div class="form-group">
                 <label>Класс / возрастная группа *</label>
+                {% set current_class_name = student.class_obj.name if student.class_obj else '' %}
                 <input type="text" name="class_name" class="form-control"
-                       value="{{ student.class_obj.name if student.class_obj else '' }}"
+                       value="{{ current_class_name }}"
                        list="classes-list" required>
                 <datalist id="classes-list">
                     {% for cls in classes %}
@@ -34,13 +35,15 @@
             </div>
             <div class="form-group">
                 <label>Дата рождения</label>
+                {% set birth_val = student.birth_date.strftime('%Y-%m-%d') if student.birth_date else '' %}
                 <input type="date" name="birth_date" class="form-control"
-                       value="{{ student.birth_date.strftime('%Y-%m-%d') if student.birth_date else '' }}">
+                       value="{{ birth_val }}">
             </div>
             <div class="form-group">
                 <label>Контакты родителей</label>
+                {% set contacts_val = student.parent_contacts if student.parent_contacts else '' %}
                 <input type="text" name="parent_contacts" class="form-control"
-                       value="{{ student.parent_contacts or '' }}"
+                       value="{{ contacts_val }}"
                        placeholder="Телефон, email">
             </div>
         </div>
@@ -57,7 +60,16 @@
     <h2>📄 Текущий договор</h2>
     <table>
         <tr><th style="width: 200px;">Номер договора:</th><td><strong>{{ contract.contract_number }}</strong></td></tr>
-        <tr><th>Дата договора:</th><td>{{ contract.sign_date.strftime('%d.%m.%Y') if contract.sign_date else '—' }}</td></tr>
+        <tr>
+            <th>Дата договора:</th>
+            <td>
+                {% if contract.sign_date %}
+                    {{ contract.sign_date.strftime('%d.%m.%Y') }}
+                {% else %}
+                    —
+                {% endif %}
+            </td>
+        </tr>
         <tr>
             <th>Статус:</th>
             <td>
